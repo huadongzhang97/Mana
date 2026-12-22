@@ -502,7 +502,7 @@ class ModelLibrary:
         return paths
 
     def _verify(self, job):
-        from mana_engine.core.download import sha256_file
+        from mana_engine.api import sha256_file
         with self.manager.lock:
             paths = self._weights(self._installed(job["id"]))
         done = 0
@@ -547,7 +547,7 @@ class ModelLibrary:
         """Enumerate owned files only. No client-supplied path is ever removed."""
         from mana_engine.layout import runtime_path
         from mana_engine.dependencies import PROFILES
-        from mana_engine.backends.shared.native_import import receipt_path
+        from mana_engine.api import receipt_path
         roots = {Path(r).resolve() for r in self.manager.roots}
         for root in sorted(roots):
             for folder in sorted(root.glob(".mana-download-*")):

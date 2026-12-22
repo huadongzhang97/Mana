@@ -49,6 +49,8 @@ _EXPORTS = {
     "prepare_model": ".prepare",
     "resolve_import": ".backends.shared.native_import",
     "download": ".core.download",
+    "sha256_file": ".core.download",
+    "receipt_path": ".backends.shared.native_import",
     "private_address": ".core.lan",
     "LinuxBoundedProcess": ".core.linux_bounded_process",
     "available_memory": ".core.memory",

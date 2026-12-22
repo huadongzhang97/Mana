@@ -129,7 +129,7 @@ class LocalTasks(unittest.TestCase):
 
     def test_managed_prepared_and_draft_cleanup(self):
         from mana_engine import layout
-        from mana_engine.backends.shared.native_import import receipt_path
+        from mana_engine.api import receipt_path
         self.current=self.agent_owner=None
         with patch.object(layout,"RUNTIME_ROOT",self.root/"local"):
             folder=self.root/".mana-engine-prepared"/("model-"+self.model["id"])
