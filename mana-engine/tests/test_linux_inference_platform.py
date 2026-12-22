@@ -84,7 +84,8 @@ class LinuxPlatformTests(unittest.TestCase):
             while time.monotonic() < deadline:
                 try:
                     state = Path(f"/proc/{child}/stat").read_text().rsplit(") ", 1)[1][0]
-                except FileNotFoundError:
+                # procfs reports ENOENT before open, or ESRCH if reaped during read.
+                except (FileNotFoundError, ProcessLookupError):
                     return
                 if state == "Z":
                     return
