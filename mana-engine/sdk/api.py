@@ -6,6 +6,8 @@ load Torch or initialize a CUDA context on a catalogue-only process.
 from importlib import import_module
 import os
 
+from .core.recognition import GGUF_FAMILIES, HF_FAMILIES, detect_model, gguf_architecture
+
 
 def gguf_index(root, family):
     """Parse shard headers and validate the routed expert layout."""
@@ -13,7 +15,10 @@ def gguf_index(root, family):
         from .adapters.deepseek41.weights import DeepSeek41Index
         return DeepSeek41Index(root)
     from .core.gguf_index import NativeGGUFIndex
-    return NativeGGUFIndex(root)
+    index = NativeGGUFIndex(root)
+    if GGUF_FAMILIES.get(index.architecture) != family:
+        raise ValueError("GGUF architecture does not match the selected family")
+    return index
 
 
 def validate_draft(model, family, draft):
@@ -70,7 +75,7 @@ _EXPORTS = {
     "think_text": ".serving.text",
     "ToolCompletionStream": ".serving.text",
 }
-__all__ = ("gguf_index", "validate_draft", "select_profile", *_EXPORTS)
+__all__ = ("GGUF_FAMILIES", "HF_FAMILIES", "detect_model", "gguf_architecture", "gguf_index", "validate_draft", "select_profile", *_EXPORTS)
 
 
 def __getattr__(name):

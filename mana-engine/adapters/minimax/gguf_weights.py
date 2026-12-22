@@ -38,7 +38,12 @@ def model_context_length(path):
     return _read_header(path, None, context_only=True)
 
 
-def _read_header(path, formats, context_only):
+def architecture_tag(path):
+    """Bounded prefix probe. Full validation still runs on all shards."""
+    return _read_header(path, None, context_only=True, architecture_only=True)
+
+
+def _read_header(path, formats, context_only, architecture_only=False):
     formats = FORMATS if formats is None else formats
     with Path(path).open('rb') as f:
         digest = hashlib.sha256()
@@ -80,6 +85,8 @@ def _read_header(path, formats, context_only):
                 raise ValueError('duplicate GGUF metadata key')
             meta[key] = value(scalar('I'))
             if context_only and 'general.architecture' in meta:
+                if architecture_only:
+                    return meta['general.architecture']
                 length=meta.get(str(meta['general.architecture'])+'.context_length')
                 if type(length) is int and length>0:return length
         if context_only:return None
@@ -112,12 +119,11 @@ class MiniMaxIndex:
         root = Path(root).resolve()
         if root.is_file():
             root = root.parent
-        if not list(root.glob('*.gguf')) and (root / 'UD-Q4_K_M').is_dir():
-            root /= 'UD-Q4_K_M'
+        from mana_engine.adapters.deepseek41.weights import locate_shards
+        root, paths = locate_shards(root)
         self.root, self.tensors, self.files = root, {}, {}
         self.meta = None
         digest = hashlib.sha256()
-        paths = sorted(root.glob('*.gguf'))
         if not paths:
             raise ValueError('no GGUF shards found')
         for i, path in enumerate(paths):

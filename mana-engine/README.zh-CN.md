@@ -88,6 +88,22 @@ mana-engine prepare auto --model /models/Qwen4-35B-A3B-FP8 --reference /models/Q
 
 在单 GPU 的 Python 会话配置中，设置 `draft_path` 并启用 `settings.speculative=true`。MTP 和 DSpark 使用匹配的 GGUF 文件。GPT-OSS 120B Safetensors 使用 lmsys EAGLE3 目录，MiniMax M2.7 UD-Q4_K_M GGUF 使用 NVIDIA DFlash 目录。两个目录都需要包含 `config.json` 和 `model.safetensors`。DFlash 的输入和输出合计最多 2,048 个 token，且不启用前缀复用。
 
+## 识别模型
+
+Windows 和 Linux 都可运行 `mana-engine detect "模型目录"`。该命令在 CPU 上读取文件头和分片索引，给出模型家族、格式、架构、上下文上限、路由专家数、原生执行配置及所需的预处理。下方 Python 示例中的 `family` 和 `format` 均可设为 `"auto"`，`path` 指向单一版本目录。
+
+| 模型 | GGUF 架构 | 带索引的 Safetensors model_type |
+| --- | --- | --- |
+| Qwen3.8 / Qwen4 | `qwen4exp`（路由 10 / 8 个专家） | `qwen4_exp`、`qwen4_moe` |
+| DeepSeek V4 | `deepseek4` | `deepseek_v4` |
+| DeepSeek V4.1 | `deepseek41` | — |
+| GPT-OSS | `gpt-oss` | `gpt_oss` |
+| MiniMax | `minimax-m2` | `minimax_m2` |
+| MiMo | `mimo2` | `mimo_v2` |
+| GLM | `glm5-next` | `glm5_next` |
+
+识别阶段检查权重结构，加载时由执行器检查具体张量类型、分词器和计算图。微调版和已合并的 LoRA 需要完整权重及受支持的布局。文件名或量化标签相同不能保证兼容。Qwen Safetensors 预处理时应选用分词器一致且结构匹配的 GGUF 参考模型。
+
 ## 在应用中使用 Mana Engine
 
 **Python** · 将处理函数传给 `with_engine`，即可在函数内让多次请求复用已加载的模型。函数退出时，Mana Engine 会释放会话。

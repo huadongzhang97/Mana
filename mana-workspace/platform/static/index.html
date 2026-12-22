@@ -123,6 +123,21 @@
             <fieldset id="download-model"><legend>Model</legend><div id="catalog-models"></div></fieldset>
             <div class="library-fields"><label>Weight variant<select id="download-variant"></select></label>
             <label>Destination folder<select id="download-root"></select></label><button class="primary" id="download-start" disabled>Add to queue</button></div>
+            <details class="repo-import">
+              <summary>Import a community model</summary>
+              <p class="draft-note">Use a complete checkpoint for a supported architecture. Merge LoRA adapters first. Repository scripts are excluded.</p>
+              <div class="library-fields">
+                <label>Public Hugging Face repository<input id="hf-repo" placeholder="owner/model" maxlength="193" autocomplete="off" spellcheck="false" /></label>
+                <button id="hf-check">Find weights</button>
+                <button id="hf-local">Add local folder</button>
+              </div>
+              <p id="hf-info" class="draft-note" role="status"></p>
+              <div class="library-fields" id="hf-options" hidden>
+                <label>Weight variant<select id="hf-variant"></select></label>
+                <label>Destination folder<select id="hf-root"></select></label>
+                <button id="hf-add" class="primary" disabled>Add to queue</button>
+              </div>
+            </details>
             <section class="transfer-panel" aria-labelledby="queue-heading">
               <div class="pane-heading"><h3 id="queue-heading">Library tasks</h3><span id="queue-count" role="status"></span></div>
               <p class="draft-note" id="transfer-help" hidden>Cancel keeps partial files. After restart, resume unfinished tasks here.</p>

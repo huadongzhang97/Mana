@@ -17,6 +17,12 @@
 #installed-models .model-item {display:flex;gap:.65rem;align-items:center;border-bottom:1px solid #dce6ec;padding:.75rem 0}
 .model-info {min-width:0;flex:1}.model-info strong,.model-info small {display:block;overflow-wrap:anywhere}
 .model-info small,#bench-model,#permission-hint {color:#456074}.model-info small {margin-top:.25rem}
+.repo-import {border-top:1px solid var(--line);margin-top:1rem;padding:1rem 0 .35rem}
+.repo-import summary {font-weight:600;cursor:pointer}
+.repo-import input,.repo-import select {display:block;width:100%;margin-top:.35rem}
+.repo-import .draft-note {overflow-wrap:anywhere;margin:.65rem 0}
+.repo-import [hidden] {display:none}
+.model-info .compatibility {font-size:.78rem;color:var(--secondary)}
 .library-fields select {max-width:100%}.model-item button,#context-strip button {font-size:.82rem}
 #context-strip {justify-content:center;color:#46667c;font-size:.76rem;gap:.45rem;margin:.4rem 0}
 #storage-panel,#delete-files {width:min(600px,92vw);max-height:80dvh;overflow:auto;overflow-wrap:anywhere}

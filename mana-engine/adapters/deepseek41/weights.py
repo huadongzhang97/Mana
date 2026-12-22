@@ -24,7 +24,7 @@ def _weight_shards(directory):
     paths = []
     for path in sorted(directory.glob('*.gguf')):
         # Unsloth ships the optional DSpark draft alongside the target variants.
-        if path.name.lower().startswith('dspark-'):
+        if path.name.lower().startswith(('dspark-', 'mtp-', 'mmproj-', 'dflash-', 'eagle3-')):
             continue
         with path.open('rb') as stream:
             prefix = stream.read(16)
@@ -52,7 +52,8 @@ def locate_shards(root):
     if not paths:
         choices = []
         for directory in root.iterdir():
-            if directory.is_dir() and directory.name.lower() != 'dspark':
+            if directory.is_dir() and not directory.name.startswith('.') and directory.name.lower() not in (
+                    'dspark', 'mtp', 'mmproj', 'eagle3', 'dflash'):
                 shards = _weight_shards(directory)
                 if shards:
                     choices.append((directory, shards))

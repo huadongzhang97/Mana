@@ -24,9 +24,8 @@ class LocalTasks(unittest.TestCase):
         self.key = "Qwen4-35B-A3B"
         folder = self.root / (self.key + "-Original-BF16")
         folder.mkdir()
-        (folder / "config.json").write_text('{"model_type":"qwen4_moe"}')
-        (folder / "model.safetensors.index.json").write_text('{"weight_map":{"x":"0.safetensors"}}')
-        (folder / "0.safetensors").write_bytes(b"fixture")
+        from tests.checkpoint_fixtures import safe_model
+        self.payload = safe_model(folder)
         self.folder = folder
         self.model = self.refresh()[0]
 
@@ -166,7 +165,7 @@ class LocalTasks(unittest.TestCase):
             self.library.start_local("verify",self.model["id"],None)
             self.library._drain()
             self.assertEqual(self.library.status()["state"],"failed")
-            path.write_bytes(b"fixture")
+            path.write_bytes(self.payload)
             self.library.retry(self.library.status()["task_id"])
             self.library._drain()
             self.assertEqual(self.library.status()["state"],"completed")
@@ -174,7 +173,7 @@ class LocalTasks(unittest.TestCase):
     def test_preview_and_prepare(self):
         ident = self.model["id"]
         plan = self.library.preview(ident)
-        self.assertEqual(plan["destinations"][0]["source_bytes"], 7)
+        self.assertEqual(plan["destinations"][0]["source_bytes"], len(self.payload))
         self.assertFalse(self.model["available"])
         with self.assertRaisesRegex(ValueError, "matching"):
             self.library.start_local("prepare", ident, self.roots[0], "arbitrary")

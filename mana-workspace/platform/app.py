@@ -1203,7 +1203,7 @@ def build(cfg, root, *, directory_lock_held=False, local_access=False, sharing=N
         return upstream(p,"POST","/api/library/dependencies",body)
 
     @app.post("/api/library/{action}")
-    def library_action(action: Literal["download","storage","clean","verify","retry","cancel-queued","pause","resume","cancel","delete-preview","delete","prepare-preview","prepare","auxiliary"], body: dict, p=Depends(personal_model_admin)):
+    def library_action(action: Literal["repository","import","download","storage","clean","verify","retry","cancel-queued","pause","resume","cancel","delete-preview","delete","prepare-preview","prepare","auxiliary"], body: dict, p=Depends(personal_model_admin)):
         return upstream(p,"POST","/api/library/"+action,body)
 
     @app.post("/api/models/refresh")

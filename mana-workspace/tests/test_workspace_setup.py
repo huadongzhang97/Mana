@@ -1,6 +1,7 @@
 """Release checks using isolated roots, synthetic shards and the installed package."""
 import hashlib
 import io
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -75,8 +76,9 @@ class WorkspaceSetupTests(unittest.TestCase):
 
     def test_pause_resume_uses_verified_range(self):
         payload = b"a"*(4*2**20) + b"end"
-        name, revision = "model.gguf", "a"*40
-        files = [(name, name, len(payload), hashlib.sha256(payload).hexdigest())]
+        name, revision = "model.safetensors", "a"*40
+        listing = json.dumps(dict(sha=revision, siblings=[dict(rfilename=name, size=len(payload),
+                             lfs=dict(sha256=hashlib.sha256(payload).hexdigest()))])).encode()
         offsets = []
         def receive(req, **kwargs):
             offset = req.get_header("Range")
@@ -88,8 +90,8 @@ class WorkspaceSetupTests(unittest.TestCase):
             part.status = 206
             part.headers = {"Content-Range":"bytes 4194304-4194306/4194307"}
             return part
-        with patch("threading.Thread.start"), patch("mana.serving.library.manifest", return_value=(revision,files)), \
-                patch("mana.serving.library.urlopen", side_effect=lambda *a,**kw: Response(b"{}")), \
+        with patch("threading.Thread.start"), \
+                patch("mana.serving.library.urlopen", side_effect=lambda *a,**kw: Response(listing)), \
                 patch("urllib.request.urlopen", side_effect=receive), patch.object(self.manager, "refresh"):
             task = self.library.start(CATALOG[0]["id"], self.weights)
             self.library._drain()

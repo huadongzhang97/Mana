@@ -154,6 +154,10 @@ class ModelManager:
             if self.busy or self.state=='loading' or self.agent_owner:raise ValueError('正在执行任务，请先停止或等待完成。')
             entry=next((m for m in self.models if m['id']==ident),None)
             if entry is None:raise ValueError('unknown model')
+            if entry.get("compatibility"):
+                # Re-identify replacements and new Prepare bindings before choosing a worker.
+                entry=next((m for m in self.refresh() if m["id"]==ident),None)
+                if entry is None:raise ValueError("Model is no longer present")
             if 'capabilities' in entry:
                 checked=dict(entry,settings=settings) if settings["speculative"] else entry
                 check_load(checked)
@@ -484,10 +488,16 @@ def make_worker_server(manager,chats,host='127.0.0.1',port=8080,api_key=None):
                 if path in ('/api/library/pause','/api/library/resume','/api/library/cancel'):
                     if not local_folders:return self.reply(403,dict(error='Local workspace required'))
                     return self.reply(200,manager.library.control(path.rsplit('/',1)[1],body['task_id']))
-                if path in ('/api/library/download','/api/library/storage','/api/library/clean','/api/library/retry',
+                if path in ('/api/library/repository','/api/library/import','/api/library/download','/api/library/storage','/api/library/clean','/api/library/retry',
                             '/api/library/verify','/api/library/cancel-queued','/api/library/delete-preview','/api/library/delete',
                             '/api/library/prepare-preview','/api/library/prepare','/api/library/auxiliary'):
                     if not local_folders:return self.reply(403,dict(error='Local workspace required'))
+                    if path.endswith('/repository'):
+                        from .library import public_variants
+                        return self.reply(200,public_variants(body["repo"]))
+                    if path.endswith('/import'):
+                        return self.reply(202,manager.library.start_public(body["id"], body["root"],
+                                               repo=body["repo"], revision=body["revision"]))
                     if path.endswith('/storage'):
                         return self.reply(200,manager.library.storage())
                     if path.endswith('/clean'):

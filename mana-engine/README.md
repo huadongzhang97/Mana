@@ -88,6 +88,22 @@ For **DeepSeek V4.1 Flash 1214**, use the matching DSpark Q8_0 draft. With your 
 
 For single-GPU sessions, set `draft_path` and `settings.speculative=true` in the Python session spec. MTP and DSpark take a compatible GGUF file. GPT-OSS 120B Safetensors uses an lmsys EAGLE3 directory. MiniMax M2.7 UD-Q4_K_M GGUF uses an NVIDIA DFlash directory. Both directories need `config.json` and `model.safetensors`. DFlash supports up to 2,048 tokens including output and disables prefix reuse.
 
+## Identify a checkpoint
+
+Run `mana-engine detect "path/to/variant"` on Windows or Linux. It reads headers and shard indexes on the CPU and reports the family, format, architecture, context limit, routing width, native profile and any Prepare step. In the Python example below you can set both `family` and `format` to `"auto"` and point `path` at a single checkpoint directory.
+
+| Family | GGUF architecture | Indexed Safetensors model_type |
+| --- | --- | --- |
+| Qwen3.8 / Qwen4 | `qwen4exp` (10 / 8 routed experts) | `qwen4_exp`, `qwen4_moe` |
+| DeepSeek V4 | `deepseek4` | `deepseek_v4` |
+| DeepSeek V4.1 | `deepseek41` | — |
+| GPT-OSS | `gpt-oss` | `gpt_oss` |
+| MiniMax | `minimax-m2` | `minimax_m2` |
+| MiMo | `mimo2` | `mimo_v2` |
+| GLM | `glm5-next` | `glm5_next` |
+
+Detection checks structure. The executor checks the actual tensor types, tokenizer and graph on load. Use full weights with a supported layout, including merged fine-tunes. A matching filename or quantization label alone cannot establish compatibility. For Qwen Safetensors, use a matching reference with the same tokenizer when running Prepare.
+
 ## Integrate Mana Engine
 
 **Python** · Pass a handler to `with_engine` to reuse a loaded model across requests. Mana Engine releases the session when the handler exits.

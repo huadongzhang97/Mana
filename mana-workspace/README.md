@@ -112,6 +112,16 @@ Open **Model library → Storage** to inspect original weights, prepared copies,
 
 A corrupt temporary shard is fetched again once. Use **Retry** to resume a failed job without fetching verified shards again. Keep each checkpoint in its own folder. Deletion is blocked for ambiguous sets of shards.
 
+## Community models
+
+Open **Model library → Import a community model** in personal mode on Windows or Linux.
+
+- **Add local folder** registers a checkpoint or a parent library in place. Keep each GGUF variant and all its shards in one directory. Safetensors requires `config.json`, `model.safetensors.index.json`, all indexed shards and the tokenizer files for the backend.
+- For a public Hugging Face repository, enter `owner/model`, select **Find weights**, check the revision, variant, size and destination, then add it to the queue. Resume uses the same revision. Mana downloads weights and selected metadata, skips repository scripts and verifies weight SHA256 and headers before moving the checkpoint into the library.
+- **Compatible architecture** means the local header checks passed. **Catalog download** also has matching download receipts from a built-in source. Neither label certifies output quality. For unsupported or incomplete entries check the shard set, encoding and [architecture list](../mana-engine/README.md#identify-a-checkpoint). Standalone adapters require merging first.
+
+A renamed or fine-tuned model can use the same backend. Prepare and draft checks still apply. Matching a main model does not enable MTP, DSpark, DFlash or EAGLE3 automatically. DSpark requires a matching V4.1 revision. A changed vocabulary can make a draft incompatible.
+
 ## Prepare weights and add a draft
 
 Under **Model library → Installed models**, select **Prepare** for a supported

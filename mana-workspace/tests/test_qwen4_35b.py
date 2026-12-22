@@ -27,7 +27,9 @@ class Qwen4Integration(unittest.TestCase):
             root=Path(tmp)/'Qwen4-35B-A3B-GGUF'
             for name in ('UD-Q4_K_XL','UD-IQ2_XXS','MTP'):
                 folder=root/name
-                folder.mkdir(parents=True);(folder/'test.gguf').touch()
+                from tests.checkpoint_fixtures import gguf_model
+                folder.mkdir(parents=True)
+                (folder/'test.gguf').write_bytes(gguf_model())
             entries=discover([tmp])
             self.assertEqual({Path(entry['path']).name for entry in entries},{'UD-Q4_K_XL','UD-IQ2_XXS'})
             self.assertEqual(len({entry['id'] for entry in entries}),2)

@@ -119,6 +119,9 @@ def build_parser():
     actions = parser.add_subparsers(dest="action", required=True)
     actions.add_parser("setup", help="install or reuse local inference components")
     actions.add_parser("doctor", help="check installed inference components")
+    probe = actions.add_parser("detect", help="identify a local checkpoint from its headers")
+    probe.add_argument("model")
+    probe.set_defaults(command="detect")
     commands = EngineCommands(actions)
     commands.targets["prepare"].add_parser("auto", help="prepare local Safetensors with progress or --dry-run")
     add_qwen_commands(commands)
@@ -172,6 +175,10 @@ def main(argv=None):
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
+        if args.command == "detect":
+            from .api import detect_model
+            print(json.dumps(detect_model(args.model), indent=2))
+            return
         if args.command.startswith(("gpt-oss-", "mimo-", "glm-", "minimax-", "deepseek-")):
             from mana_engine.dependencies import managed_worker, run_module, child_env
             if managed_worker(("hf",)):

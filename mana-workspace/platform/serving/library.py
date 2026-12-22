@@ -53,7 +53,8 @@ def manifest(item, info):
         leaf = parts[-1]
         if any(not safe_file(p) for p in parts):
             continue
-        meta = len(parts) == 1 and leaf in METADATA
+        meta = len(parts) == 1 and leaf in METADATA and (
+            leaf != "model.safetensors.index.json" or item["format"] == "safetensors")
         if item["format"] == "safetensors":
             weight = len(parts) == 1 and leaf.endswith(".safetensors")
         elif ".SHARDS." in selector:
@@ -89,6 +90,78 @@ def manifest(item, info):
                 not re.fullmatch("[a-f0-9]{64}", f[3] or "") for f in weights):
             raise ValueError("Unexpected weight size or missing checksum in the selected revision.")
     return revision, files
+
+
+def _validate_repo(repo, revision):
+    if (not isinstance(repo, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,95}/[A-Za-z0-9][A-Za-z0-9_.-]{0,95}", repo)
+            or ".." in repo or not isinstance(revision, str) or
+            (revision and not re.fullmatch(r"[a-f0-9]{40}", revision))):
+        raise ValueError("Enter a public Hugging Face repository as owner/model.")
+
+
+def _repository(repo, revision=""):
+    _validate_repo(repo, revision)
+    snapshot = "/revision/" + revision if revision else ""
+    req = Request("https://huggingface.co/api/models/"+repo+snapshot+"?blobs=true",
+                  headers={"User-Agent": "Mana"})
+    with urlopen(req, timeout=30) as response:
+        info = json.loads(response.read((16 << 20)+1))
+    if (not isinstance(info, dict) or not isinstance(info.get("siblings"), list)
+            or len(info["siblings"]) > 20000 or not re.fullmatch("[a-f0-9]{40}", info.get("sha") or "")
+            or revision and info["sha"] != revision):
+        raise ValueError("Invalid repository revision.")
+    return info
+
+
+def _variants(repo, info):
+    """Expose complete variants only. The server derives all file names and hashes."""
+    revision = info["sha"]
+    choices = {}
+    metadata = []
+    for entry in info["siblings"]:
+        name = entry["rfilename"]
+        parts = name.split("/")
+        leaf = parts[-1]
+        if any(not safe_file(p) or p.startswith(".") or p.endswith(".") or
+               p.lower() in ("mtp","mmproj","dspark","eagle3","dflash","adapter") for p in parts):
+            continue
+        if name in METADATA:
+            metadata.append(entry)
+        elif leaf.endswith(".gguf") and target_gguf(Path(leaf)) and not leaf.lower().startswith(("adapter", "lora-")):
+            variant = re.sub(r"-\d{5}-of-\d{5}\.gguf$", ".SHARDS.gguf", name)
+            choices.setdefault(("gguf",variant), []).append(entry)
+        elif len(parts)==1 and leaf.endswith(".safetensors") and not leaf.startswith("adapter"):
+            choices.setdefault(("safetensors","Safetensors"), []).append(entry)
+    rows = []
+    for (fmt, selector), entries in sorted(choices.items()):
+        if fmt == "safetensors" and not {"config.json", "model.safetensors.index.json"} <= {
+                e["rfilename"] for e in metadata}:
+            continue
+        if any(not re.fullmatch("[a-f0-9]{64}", (e.get("lfs") or {}).get("sha256") or "") for e in entries):
+            continue
+        item = dict(repo=repo, revision=revision, format=fmt, selector=selector)
+        try:
+            # GGUF contains its own metadata and tokenizer. Never import repository scripts.
+            _, files = manifest(item, dict(sha=revision, siblings=entries + (
+                metadata if fmt == "safetensors" else [])))
+        except ValueError:
+            continue
+        if any(size <= 0 for _,_,size,_ in files):
+            continue
+        digest = hashlib.sha256(json.dumps([item, sorted(files)], sort_keys=True).encode()).hexdigest()[:24]
+        label = selector.replace(".SHARDS.gguf", ".gguf")
+        rows.append(dict(item, id="hf-"+digest, model=repo.split("/")[1], variant=label,
+                         total=sum(f[2] for f in files), count=len(entries), files=files))
+    if not rows:
+        raise ValueError("No complete GGUF or indexed Safetensors weights with SHA256 found.")
+    return rows
+
+
+def public_variants(repo):
+    info = _repository(repo)
+    return dict(repo=repo, revision=info["sha"], variants=[
+        {k: v for k,v in row.items() if k in ("id","variant","total","count","format")}
+        for row in _variants(repo, info)])
 
 
 class _TransferStopped(Exception):
@@ -150,7 +223,9 @@ class ModelLibrary:
                     return self.status()
                 if action == "resume":
                     # Re-derive every path, revision and key from the live catalog.
-                    if job.get("kind"):
+                    if job.get("remote"):
+                        self.start_public(job["id"], job["root"], **job["remote"])
+                    elif job.get("kind"):
                         self.start_local(job["kind"], job["id"], job["root"], job.get("reference"))
                     else:
                         self.start(job["id"], job["root"])
@@ -213,6 +288,23 @@ class ModelLibrary:
                        variant=item["variant"], state="queued", done=0, total=0, root=str(root))
             return self._enqueue(job)
 
+    def start_public(self, ident, destination, *, repo, revision):
+        if not isinstance(ident, str) or not re.fullmatch("hf-[a-f0-9]{24}", ident) or not destination:
+            raise ValueError("Select a weight variant and destination.")
+        if not isinstance(revision,str) or not re.fullmatch("[a-f0-9]{40}", revision):
+            raise ValueError("Select a pinned repository revision.")
+        _validate_repo(repo, revision)
+        root = Path(destination).resolve(strict=True)
+        with self.manager.lock, self.lock:
+            for job in (self.job, *self.waiting):
+                if job.get("state") in ("preparing","downloading","queued") and (
+                        job["id"],job["root"]) == (ident,str(root)):
+                    return self.status()
+            self._target(root, ident)
+            return self._enqueue(dict(task_id=uuid.uuid4().hex, id=ident, model=repo, variant=revision[:8],
+                                      remote=dict(repo=repo, revision=revision), state="queued", done=0,
+                                      total=0, root=str(root)))
+
     def _enqueue(self, job):
         self.paused[:] = [j for j in self.paused if
                           (j["id"], j.get("kind"), j["root"]) != (job["id"], job.get("kind"), job["root"])]
@@ -269,10 +361,11 @@ class ModelLibrary:
             row = self._installed(ident)
             if not row.get("prepare_kind") or row.get("prepared"):
                 raise ValueError("This model does not need preparation.")
-            key = checkpoint(row["name"])
+            key = row.get("checkpoint") or checkpoint(row["name"])
             refs = [dict(id=m["id"], name=m["name"]) for m in self.manager.models
                     if m["family"] == "qwen" and m["format"] == "gguf" and
-                    (not key or checkpoint(m["name"]) == key)]
+                    m.get("compatibility") != "unsupported" and
+                    (not key or (m.get("checkpoint") or checkpoint(m["name"])) == key)]
             refs.sort(key=lambda item: "Q4_K_XL" not in item["name"])
             seen = set()
             for ref in refs:
@@ -414,7 +507,16 @@ class ModelLibrary:
                 elif job.get("kind") == "auxiliary":
                     self._auxiliary(job)
                 else:
-                    item = next(row for row in CATALOG if row["id"] == job["id"])
+                    if job.get("remote"):
+                        repo, revision = job["remote"]["repo"], job["remote"]["revision"]
+                        info = _repository(repo, revision)
+                        item = next((r for r in _variants(repo,info) if r["id"] == job["id"]), None)
+                        if not item:
+                            raise ValueError("Selected variant is no longer available.")
+                        label = re.sub(r"[^a-zA-Z0-9_.-]+","-",item["variant"])[:54]
+                        self.update(variant=item["variant"],name="hf-"+item["model"][:45]+"-"+label+"-"+item["id"][3:11])
+                    else:
+                        item = next(row for row in CATALOG if row["id"] == job["id"])
                     root = Path(job["root"])
                     with self.manager.lock:
                         target = self._target(root, job["name"])
@@ -438,10 +540,10 @@ class ModelLibrary:
 
     def _fetch(self, item, root, target):
         base = "https://huggingface.co/"
-        snapshot = "/revision/" + item["revision"] if item.get("revision") else ""
-        req = Request(base+"api/models/"+item["repo"]+snapshot+"?blobs=true",headers={"User-Agent":"Mana"})
-        with urlopen(req, timeout=30) as response:
-            revision, files = manifest(item, json.load(response))
+        if "files" in item:
+            revision, files = item["revision"], item["files"]
+        else:
+            revision, files = manifest(item, _repository(item["repo"], item.get("revision", "")))
         stage = root / (".mana-download-"+item["id"]+"-"+revision)
         stage.mkdir(exist_ok=True)
         if not plain(stage) or stage.resolve().parent != root:
@@ -465,6 +567,9 @@ class ModelLibrary:
                 if not weights or not set(weights.values()).issubset(published):
                     raise ValueError("The weight index references unavailable shards.")
             done += size
+        if "files" in item:
+            from mana_engine.api import detect_model
+            detect_model(stage)
         with self.manager.lock, self.lock:
             self._checkpoint()
             if root not in {Path(p).resolve() for p in self.manager.roots} or target.exists():
@@ -523,6 +628,8 @@ class ModelLibrary:
             job=next((j for j in self.recent if j["task_id"]==task_id and j["state"]=="failed"),None)
             if not job:
                 raise ValueError("The transfer is no longer available.")
+            if job.get("remote"):
+                return self.start_public(job["id"], job["root"], **job["remote"])
             if job.get("kind"):
                 return self.start_local(job["kind"],job["id"],job["root"],job.get("reference"))
             return self.start(job["id"],job["root"])
@@ -555,6 +662,8 @@ class ModelLibrary:
                     continue
                 item = next((m for m in CATALOG if re.fullmatch(
                     r"\.mana-download-"+re.escape(m["id"])+"-[a-f0-9]{40}",folder.name)),None)
+                if re.fullmatch(r"\.mana-download-hf-[a-f0-9]{24}-[a-f0-9]{40}",folder.name):
+                    item = {"model":"Hugging Face"}
                 if item:
                     paths = [p for p in folder.iterdir() if safe_file(p.name) and
                              (p.name.endswith((".gguf",".safetensors",".part",".verified.json",".verified.json.tmp"))

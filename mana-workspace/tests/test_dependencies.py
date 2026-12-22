@@ -54,7 +54,8 @@ class DependencyTests(unittest.TestCase):
         receipt.write_text('{"status":"completed"}')
         folder = self.root / "models" / name
         folder.mkdir(parents=True)
-        (folder / "fake.safetensors").touch()
+        from tests.checkpoint_fixtures import safe_model
+        safe_model(folder, "minimax_m2")
         with patch.object(deps, "frozen", return_value=True):
             entry, = discover([folder])
         self.assertNotIn("validation", entry)

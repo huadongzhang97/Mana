@@ -2,6 +2,20 @@
 (() => {
   "use strict";
   const chinese = {
+    "Import a community model": "导入社区模型",
+    "Public Hugging Face repository": "公开 Hugging Face 仓库",
+    "Use a complete checkpoint for a supported architecture. Merge LoRA adapters first. Repository scripts are excluded.": "请选择已支持架构的完整权重。LoRA 需先合并，不下载仓库中的脚本。",
+    "Find weights": "查找权重",
+    "Add local folder": "添加本地目录",
+    "Catalog download": "内置来源下载",
+    "Compatible architecture": "兼容架构",
+    "Unsupported or incomplete": "暂不支持或文件不完整",
+    "Incomplete or unsupported Safetensors checkpoint": "Safetensors 权重不完整或暂不支持",
+    "Unsupported model architecture": "尚未支持此模型架构",
+    "Enter a public Hugging Face repository as owner/model.": "请按 owner/model 格式输入公开 Hugging Face 仓库。",
+    "No complete GGUF or indexed Safetensors weights with SHA256 found.": "没有找到带 SHA256 的完整 GGUF 或带索引的 Safetensors 权重。",
+    "Revision {0} · SHA256 and architecture checked after download.": "版本 {0} · 下载后检查 SHA256 和模型架构。",
+    "{0} files": "{0} 个文件",
     "{0} scheduled workflows use this connection and will stop working.": "有 {0} 个定时工作流使用此连接，删除后将无法运行。",
     "Verify SHA256": "校验 SHA256",
     "Storage": "存储管理",

@@ -35,6 +35,10 @@ workspace without opening it. On WSL with a checkout under `/mnt/`, use the
 environment path printed by the installer. Each directory also has its own
 installer, build metadata, tests and bilingual guide.
 
+## Community checkpoints
+
+In **Model library → Import a community model**, add a local folder or enter a public Hugging Face `owner/model`. Mana identifies the backend from GGUF metadata or an indexed Safetensors checkpoint. A fine-tune or merged LoRA can use the same path as its base model when the architecture, tensor layout and encoding match. Use one folder per variant. See [import and Prepare](mana-workspace/README.md#community-models) and [engine detection](mana-engine/README.md#identify-a-checkpoint).
+
 ## First run
 
 Open **Check this PC and choose a model** on the welcome screen, or go to

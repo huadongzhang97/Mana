@@ -8,13 +8,14 @@ from collections import Counter
 from pathlib import Path
 from mana_engine.adapters.deepseek41.weights import FORMATS as BASE_FORMATS, locate_shards
 from mana_engine.adapters.minimax.gguf_weights import read_header
+from .recognition import GGUF_FAMILIES
 
 FORMATS = dict(BASE_FORMATS, **{})
 FORMATS.update({2:(32,18,'Q4_0'),3:(32,20,'Q4_1'),6:(32,22,'Q5_0'),
     7:(32,24,'Q5_1'),9:(32,36,'Q8_1'),15:(256,292,'Q8_K'),
     23:(256,136,'IQ4_XS'),24:(1,1,'I8'),25:(1,2,'I16'),26:(1,4,'I32'),
     27:(1,8,'I64'),28:(1,8,'F64'),29:(256,56,'IQ1_M'),42:(64,18,'Q2_0'),43:(32,33,'MXFP8'),44:(128,130,'FP8_BLOCK128')})
-ARCHITECTURES = {'qwen4exp','deepseek41','deepseek4','gpt-oss','minimax-m2','mimo2','glm5-next'}
+ARCHITECTURES = frozenset(GGUF_FAMILIES)
 
 
 class NativeGGUFIndex:

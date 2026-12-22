@@ -15,6 +15,12 @@ def validate_minimax_target(model):
     return True
 
 
+def eagle_target_matches(target):
+    return (target.get("model_type") == "gpt_oss" and target.get("num_hidden_layers") == 36
+            and target.get("num_local_experts") == 128 and target.get("hidden_size") == 2880
+            and target.get("vocab_size") == 201088)
+
+
 def validate(model, family, draft):
     folder = Path(draft)
     config = json.loads((folder / "config.json").read_text("utf-8"))
@@ -32,9 +38,7 @@ def validate(model, family, draft):
         raise ValueError("Invalid or truncated draft tensors")
     if family == "gpt-oss":
         target = json.loads((Path(model) / "config.json").read_text("utf-8"))
-        if (target.get("model_type") != "gpt_oss" or target.get("num_hidden_layers") != 36
-                or target.get("num_local_experts") != 128 or target.get("hidden_size") != 2880
-                or target.get("vocab_size") != 201088
+        if (not eagle_target_matches(target)
                 or config.get("architectures") != ["LlamaForCausalLMEagle3"]
                 or config.get("eagle_config",{}).get("eagle_aux_hidden_state_layer_ids") != [1,17,33]
                 or config.get("hidden_size") != 2880 or config.get("vocab_size") != 201088

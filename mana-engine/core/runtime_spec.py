@@ -69,6 +69,15 @@ def external_draft(spec):
 
 
 def resolve_spec(spec, base=None, check_files=True):
+    if isinstance(spec, dict) and 'path' in spec and 'auto' in (spec.get('family'), spec.get('format')):
+        from .recognition import detect_model
+        path = _platform_path(spec['path'])
+        identity = detect_model(path if path.is_absolute() else Path(base or '.')/path)
+        for key in ('family', 'format'):
+            if spec.get(key, 'auto') not in ('auto', identity[key]):
+                raise ValueError("Selected model does not match its metadata")
+        spec = dict(spec, family=identity['family'], format=identity['format'],
+                    native_profile=identity['native_profile'])
     if not isinstance(spec, dict) or not {'family', 'format', 'path'} <= spec.keys():
         raise ValueError('model requires family, format and path')
     if not all(isinstance(spec[k], str) and spec[k] for k in ('family', 'format', 'path')):

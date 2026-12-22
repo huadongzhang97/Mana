@@ -160,18 +160,17 @@ def describe_weights(root):
         result = describe_qwen(root)
     elif (root / "experts.json").exists():
         result = describe_f32(root)
-    elif (any(root.glob('*.gguf')) or (root / 'UD-Q4_K_M').is_dir()
-          or any((root / q).is_dir() for q in ('UD-IQ1_S','UD-IQ2_XXS'))):
-        from mana_engine.adapters.minimax.gguf_weights import MiniMaxIndex, read_header
-        from mana_engine.adapters.deepseek41.weights import DeepSeek41Index
-        from mana_engine.core.gguf_index import NativeGGUFIndex,FORMATS
-        paths = sorted(root.glob('*.gguf')) or sorted(root.glob('*/*.gguf'))
-        if not paths:
-            raise ValueError('no GGUF shards found')
-        meta, _, _ = read_header(paths[0], FORMATS)
-        kind=meta.get('general.architecture')
-        index = (DeepSeek41Index(root) if kind=='deepseek41' else NativeGGUFIndex(root)
-                 if kind=='qwen4exp' else MiniMaxIndex(root))
+    elif any(root.glob('*.gguf')) or (not (root/'model.safetensors.index.json').exists()
+                                       and any(root.glob('*/*.gguf'))):
+        from mana_engine.api import gguf_index, gguf_architecture, GGUF_FAMILIES
+        kind = gguf_architecture(root)
+        if kind not in GGUF_FAMILIES:
+            raise ValueError("unsupported GGUF architecture")
+        if kind == "minimax-m2":
+            from mana_engine.adapters.minimax.gguf_weights import MiniMaxIndex
+            index = MiniMaxIndex(root)
+        else:
+            index = gguf_index(root, GGUF_FAMILIES[kind])
         result = index.descriptor()
         prefix = index.root.relative_to(root.resolve()).as_posix()
         if prefix != '.':
@@ -179,7 +178,7 @@ def describe_weights(root):
                 replace(t, file=prefix+'/'+t.file) for t in g.tensors)) for g in result.groups))
     elif (root / "model.safetensors.index.json").exists():
         config = json.loads((root / 'config.json').read_text(encoding='utf-8'))
-        if config.get('model_type') in ('gpt_oss','mimo_v2','glm5_next'):
+        if config.get('model_type') in ('gpt_oss','mimo_v2','glm5_next','minimax_m2'):
             from mana_engine.backends.shared.hf_runtime import HFIndex
             result = HFIndex(root).descriptor()
         elif config.get('model_type') == 'deepseek_v4':

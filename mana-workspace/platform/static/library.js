@@ -150,7 +150,14 @@ export function workspaceTools({api,run,loadModels,loadLocalModel,updateRuntime,
       if(installing && active) note=t("Installing dependencies · {0}",dependencyJob.stage);
       if(installing && dependencyJob.state==="failed" && missing) note=t("Installation failed: {0}",dependencyJob.error);
       info.append(el("strong",m.name),el("small",[m.format,bytes(m.bytes),current ? t(runtime.state==="ready"?"Ready":runtime.state==="error"?"Failed":"Loading") : "",note].filter(Boolean).join(" · ")));
-      const publisher = publisherFor(m.name, m.family);
+      const publisher = m.compatibility && m.compatibility!=="catalog" ? null : publisherFor(m.name, m.family);
+      if (m.compatibility) {
+        const status=t({catalog:"Catalog download", compatible:"Compatible architecture",unsupported:"Unsupported or incomplete"}[m.compatibility]);
+        const origin=m.source?.repo ? m.source.repo+" @ "+m.source.revision.slice(0,8) : "";
+        const detail=el("small",[status,m.architecture,m.native_profile,origin].filter(Boolean).join(" · "));
+        detail.className="compatibility";
+        info.append(detail);
+      }
       const identityBlock = el("div");
       identityBlock.className = "model-identity";
       identityBlock.append(publisherMark(publisher), info);
@@ -343,9 +350,57 @@ export function workspaceTools({api,run,loadModels,loadLocalModel,updateRuntime,
     $("download-root").replaceChildren(...data.roots.map(x=>new Option(x,x)));
     if(data.roots.includes(root)) $("download-root").value=root;
     if(!data.roots.length) $("download-root").add(new Option(t("Choose a model folder first"),""));
+    const hfRoot=$("hf-root"), saved=hfRoot.value;
+    hfRoot.replaceChildren(...[...$("download-root").options].map(o=>new Option(o.text,o.value)));
+    if(data.roots.includes(saved)) hfRoot.value=saved;
+    updateCommunity();
     renderQueue(data.transfer);
     scheduleTransferPoll();
   }
+  let community=null, search=0, adding=false;
+  function updateCommunity() {
+    $("hf-add").disabled=adding || !community || !$("hf-variant").value || !$("hf-root").value;
+  }
+  function resetCommunity() {
+    search++;community=null;
+    $("hf-options").hidden=true;
+    $("hf-check").disabled=false;
+    $("hf-info").textContent="";
+    updateCommunity();
+  }
+  $("hf-local").onclick=()=>run(()=>chooseModelFolders(api,library));
+  $("hf-repo").oninput=resetCommunity;
+  $("hf-root").onchange=$("hf-variant").onchange=updateCommunity;
+  $("hf-check").onclick=()=>run(async()=>{
+    resetCommunity();
+    const token=search, repo=$("hf-repo").value.trim();
+    $("hf-check").disabled=true;
+    $("hf-info").textContent=t("Checking files…");
+    try {
+      const result=await api("/api/library/repository","POST",{repo});
+      if(token!==search)return;
+      community=result;
+      $("hf-variant").replaceChildren(...result.variants.map(v=>new Option(
+        v.variant+" · "+bytes(v.total)+" · "+t("{0} files",v.count),v.id)));
+      $("hf-info").textContent=t("Revision {0} · SHA256 and architecture checked after download.",result.revision.slice(0,12));
+      $("hf-options").hidden=false;
+      updateCommunity();
+    } catch(e) {
+      if(token===search) $("hf-info").textContent=ManaUI.systemMessage(e.message);
+    } finally {
+      if(token===search) $("hf-check").disabled=false;
+    }
+  });
+  $("hf-add").onclick=()=>run(async()=>{
+    if(!community || adding)return;
+    const token=search;
+    adding=true;updateCommunity();
+    try {
+      await changeQueue("import",{repo:community.repo,revision:community.revision,
+        root:$("hf-root").value,id:$("hf-variant").value});
+      if(token===search)$("hf-info").textContent=t("Queued");
+    } finally {adding=false;updateCommunity();}
+  });
   $("download-model").onchange=()=>{variants();updateAddButton();};
   $("download-variant").onchange=$("download-root").onchange=updateAddButton;
   $("download-start").onclick=()=>run(async()=>{

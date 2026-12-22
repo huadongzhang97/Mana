@@ -149,7 +149,9 @@ def discover_draft(name, family, fmt, target, library, roots):
                         candidates.extend((directory / "dspark").glob("dspark-*.gguf"))
         elif target and Path(target).resolve().is_relative_to(root):
             # Also accept a sidecar in the model's own MTP subdirectory.
-            candidates.extend((Path(target) / "MTP").glob("mtp-*.gguf"))
+            for directory in (Path(target), Path(target) / "MTP", Path(target) / "mtp", Path(target).parent / "MTP"):
+                if directory.resolve().is_relative_to(root):
+                    candidates.extend(directory.glob("mtp-*.gguf"))
         for path in candidates:
             if not path.resolve().is_relative_to(root):
                 continue
