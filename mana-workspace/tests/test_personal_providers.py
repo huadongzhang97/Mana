@@ -406,10 +406,26 @@ class ProviderTests(unittest.TestCase):
             page.locator("#prompt").fill("New topic")
             page.locator("#prompt").press("Enter")
             expect(page.locator("#share-history")).to_be_visible()
-            page.locator("#share-history button[value=cancel]").click()
+            sent=len(server.requests)
+            page.keyboard.press("Escape")
+            expect(page.locator("#share-history")).to_be_hidden()
             expect(page.locator("#prompt")).to_have_value("New topic")
             page.locator("#prompt").press("Enter")
+            expect(page.locator("#share-history")).to_be_visible()
+            # Retry in the same task, before the first dialog's queued close event.
+            page.locator("#share-history").evaluate("""dialog => new Promise(resolve => {
+                dialog.addEventListener("close", () => resolve(), {once:true});
+                dialog.querySelector("button[value=cancel]").click();
+                document.querySelector("#prompt").dispatchEvent(
+                    new KeyboardEvent("keydown", {key:"Enter", bubbles:true, cancelable:true}));
+            })""")
+            expect(page.locator("#prompt")).to_have_value("New topic")
+            expect(page.locator("#share-history")).to_be_visible()
+            self.assertEqual(len(server.requests),sent)
             page.locator("#share-new").click()
             expect(page.locator("#messages .assistant")).to_have_count(1)
             expect(page.locator("#messages")).to_contain_text("你好")
+            self.assertEqual(len(server.requests),sent+1)
+            self.assertIn("gemini-3-flash-preview",server.requests[-1][0])
+            self.assertIn("New topic",str(server.requests[-1][2]))
             self.assertNotIn("Hello",str(server.requests[-1][2]))

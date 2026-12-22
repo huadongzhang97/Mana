@@ -204,10 +204,23 @@ export function createChatView({api, run, selectTab, modelReady, openModels, eff
     if(dialog.open)return "cancel";
     $("share-destination").textContent=endpoint;
     $("share-new").hidden=!allowNew;
-    dialog.returnValue="cancel";
-    const result=new Promise(resolve=>dialog.addEventListener("close",()=>resolve(dialog.returnValue),{once:true}));
-    dialog.showModal();
-    return result;
+    // A queued close event can arrive after this dialog has already reopened.
+    // Capture the decision on submit or Escape, while it belongs to this prompt.
+    return new Promise(resolve=>{
+      const listeners=new AbortController();
+      function finish(event, choice) {
+        event.preventDefault();
+        listeners.abort();
+        dialog.close();
+        resolve(choice);
+      }
+      dialog.addEventListener("submit",event=>{
+        const value=event.submitter?.value;
+        finish(event,value==="share" || (allowNew && value==="new") ? value : "cancel");
+      },{signal:listeners.signal});
+      dialog.addEventListener("cancel",event=>finish(event,"cancel"),{signal:listeners.signal});
+      dialog.showModal();
+    });
   }
   function updateContext() {
     const model=$("model").value;
