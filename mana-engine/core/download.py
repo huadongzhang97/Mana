@@ -1,6 +1,7 @@
 """Resumable, size-checked downloads with pinned SHA256 receipts."""
 import hashlib
 import json
+import stat as file_stat
 import time
 import urllib.error
 import urllib.request
@@ -17,7 +18,7 @@ def sha256_file(path, progress=None):
     return digest.hexdigest()
 
 
-def download(url, path, size=None, sha256=None, retries=5, progress=None):
+def download(url, path, size=None, sha256=None, retries=5, progress=None, *, _repair=True):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     receipt = path.with_name(path.name + ".verified.json")
@@ -36,12 +37,16 @@ def download(url, path, size=None, sha256=None, retries=5, progress=None):
             raise ValueError("SHA256 mismatch in existing file: %s" % path)
     else:
         part = path.with_name(path.name + ".part")
+        if part.is_symlink() or (part.exists() and (not part.is_file() or part.stat().st_nlink != 1 or
+                getattr(part.lstat(), "st_file_attributes", 0) & file_stat.FILE_ATTRIBUTE_REPARSE_POINT)):
+            raise ValueError("Unsafe partial download path")
         if size == 0 and not part.exists():
             part.touch(exist_ok=False)
         for attempt in range(retries):
             offset = part.stat().st_size if part.exists() else 0
             if size is not None and offset > size:
-                raise ValueError("partial file exceeds expected size: %s" % part)
+                part.unlink()
+                offset = 0
             if size is not None and offset == size:
                 break
             headers = {"User-Agent": "Mana Engine/0.1", "Accept-Encoding": "identity"}
@@ -89,6 +94,13 @@ def download(url, path, size=None, sha256=None, retries=5, progress=None):
         print("verifying SHA256: %s" % path.name, flush=True)
         actual = sha256_file(part)
         if sha256 is not None and actual != sha256:
+            # Restart only this unverified shard. Keep verified siblings and the
+            # final bad part for inspection if the server returns corrupt data twice.
+            if _repair:
+                part.unlink()
+                if progress:
+                    progress(0)
+                return download(url, path, size, sha256, retries, progress, _repair=False)
             raise ValueError("SHA256 mismatch: %s; partial file retained for inspection" % part)
         part.replace(path)
     stat = path.stat()

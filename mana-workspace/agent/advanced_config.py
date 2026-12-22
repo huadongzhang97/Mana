@@ -29,11 +29,11 @@ def local_options(raw,base):
     out={}
     for name in ('ocr','vision','semantic'):
         spec=raw.get(name)
-        if name=='vision' and spec=='auto':
+        if name in ('ocr','vision') and spec=='auto':
             tools=project_path('.venv-agent-tools')
             python=tools/('Scripts/python.exe' if os.name=='nt' else 'bin/python')
             model=project_path('.agent-models/vision/model.safetensors')
-            spec=True if (tools/'mana-ready.json').is_file() and python.is_file() and model.is_file() else None
+            spec=True if (tools/'mana-ready.json').is_file() and python.is_file() and (name=='ocr' or model.is_file()) else None
         if spec is None or spec is False:out[name]=None;continue
         if spec is True:spec={}
         if not isinstance(spec,dict) or set(spec)-{'model_path','threads','timeout_seconds'}:raise ValueError('invalid '+name+' settings')

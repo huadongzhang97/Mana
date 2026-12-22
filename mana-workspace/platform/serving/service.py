@@ -481,9 +481,23 @@ def make_worker_server(manager,chats,host='127.0.0.1',port=8080,api_key=None):
                     if not isinstance(body,dict) or set(body)!={'id'} or not isinstance(body['id'],str):
                         raise ValueError('Expected a local model ID.')
                     return self.reply(202,manager.install_dependencies(body['id']))
-                if path in ('/api/library/download','/api/library/cancel-queued','/api/library/delete-preview','/api/library/delete',
+                if path in ('/api/library/pause','/api/library/resume','/api/library/cancel'):
+                    if not local_folders:return self.reply(403,dict(error='Local workspace required'))
+                    return self.reply(200,manager.library.control(path.rsplit('/',1)[1],body['task_id']))
+                if path in ('/api/library/download','/api/library/storage','/api/library/clean','/api/library/retry',
+                            '/api/library/verify','/api/library/cancel-queued','/api/library/delete-preview','/api/library/delete',
                             '/api/library/prepare-preview','/api/library/prepare','/api/library/auxiliary'):
                     if not local_folders:return self.reply(403,dict(error='Local workspace required'))
+                    if path.endswith('/storage'):
+                        return self.reply(200,manager.library.storage())
+                    if path.endswith('/clean'):
+                        if not body.get("id") or not body.get("confirmation"):
+                            raise ValueError("Confirm the model deletion first.")
+                        return self.reply(200,manager.library.storage(body["id"],body["confirmation"]))
+                    if path.endswith('/retry'):
+                        return self.reply(202,manager.library.retry(body["task_id"]))
+                    if path.endswith('/verify'):
+                        return self.reply(202,manager.library.start_local('verify',body["id"],None))
                     if path.endswith('/prepare-preview'):
                         return self.reply(200,manager.library.preview(body['id']))
                     if path.endswith('/prepare'):

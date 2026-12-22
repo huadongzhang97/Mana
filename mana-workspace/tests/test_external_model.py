@@ -219,6 +219,8 @@ class ExternalModelTests(unittest.TestCase):
                         scheduled=client.post("/api/schedules",json={"interval_seconds":3600,"workflow":flow,**extra})
                         self.assertEqual(scheduled.status_code,201,scheduled.text)
                     self.assertEqual({s["model"] for s in client.get("/api/schedules").json()},{model,None})
+                    # The interactive picker must not redirect or invalidate a scheduled job.
+                    client.put(route,json={"source":"local"}).raise_for_status()
                     with client.app.state.store.db() as db:
                         db.execute("UPDATE schedules SET due=? WHERE model=?",(time.time()-1,model))
                     for _ in range(120):

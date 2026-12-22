@@ -39,9 +39,65 @@ the GPU target and CPU instructions and reuses compatible builds. See
    folder and ask for a summary of a file. Keep **Request approval** on
    for browser actions, desktop control and commands.
 
-To use a hosted model, choose **Settings → Model source → External API**.
-The provider receives the context and tool results included in each request.
-Use **Unload** in the model library to release local model memory.
+## External models
+
+In a personal workspace on Windows or Linux, open **Settings → Model source → External API**.
+
+1. Select OpenAI, Anthropic, Google Gemini, DeepSeek, OpenRouter, Qwen
+   (international or China), Ollama or LM Studio. For a custom base URL,
+   auto detection recognizes the Anthropic and Gemini API hosts and otherwise
+   uses Chat Completions. Select the protocol explicitly for a proxy.
+2. Enter a key if required. **Fetch models** queries the provider's catalog.
+   Select a result or enter a model ID manually. Review the suggested context,
+   tool and image support and reasoning levels. Unknown capabilities can be
+   configured manually. Leave the levels unchecked to use the model default.
+3. **Test connection** sends a short prompt without tools and may incur a
+   charge. **Use external API** saves and selects the connection. Repeat with
+   **New connection** to add another model. Switch models and reasoning levels
+   side by side below the message. Changing models resets the level to the
+   model default. If no levels are reported, use **Set reasoning levels manually**
+   for a custom endpoint. Turn off streaming for endpoints that require JSON.
+
+Models at the same endpoint and protocol share a key. Replacing it updates
+all of them. Removing the last such connection removes the saved key. Windows
+uses the current user's DPAPI and Linux restricts the credential file to mode
+`0600`. Use HTTPS outside a trusted LAN.
+
+Chat, knowledge retrieval and agent tasks send the selected provider the
+conversation, retrieved passages and tool results used in each request.
+Workspace tools require the built-in worker and explicit opt-in. Approved image
+input has its own switch. Scheduled workflows keep their saved API connection even if you switch models or return to local chat. Removing that connection prevents those runs from sending requests. Local schedules use the loaded local model. Switching to a remote model keeps local weights
+loaded until you choose **Unload** in the model library.
+
+When you change to another API connection in a chat, choose **Share history** to include prior messages and text attachments, or **New chat** to start fresh. Enabled memory and app-level knowledge still apply. **Output limit** is remembered per model in this browser. When a reply reaches the limit, **Continue generating** sends a new request. The context check estimates input size including retrieval and tool definitions. Provider tokenization may differ.
+
+## Workspace setup
+
+On the computer running Mana, open **Settings → Workspace setup**. New users
+can also start from **Check this PC and choose a model**. The hardware check
+shows detected RAM, GPU memory, CPU instructions, CUDA and compiler tools.
+The suggested variant is a starting point. Context length and other programs
+affect memory use. Choose **Open model library** to review the selection
+before downloading, or **External API** to use a hosted model.
+
+| Optional tool | What to install |
+| --- | --- |
+| Knowledge bases | Select **Knowledge model → Install** for local multilingual search. You can also open setup from **Knowledge bases**. |
+| Browser | Mana uses Edge when available on Windows. Otherwise select **Install** for Playwright Chromium. On minimal Linux distributions, install missing system libraries with `python -m playwright install-deps chromium` in the workspace environment. This may require administrator access. |
+| OCR and vision | OCR creates a separate CPU environment of several GB. Vision reuses it and adds SmolVLM. Restart the workspace to activate these tools in the default personal profile. |
+
+The source scripts and installed commands use the same data folder by default.
+It is `%LOCALAPPDATA%\Mana` on Windows, `~/.local/share/Mana` on Linux and
+`~/mana-linux` in WSL. To reuse an existing folder containing `.agent-models`,
+set **MANA_RUNTIME_ROOT** to its absolute parent directory before launching
+both commands. Setup writes diagnostics to `setup/install.log` there.
+Workspaces with custom profiles retain their tool permissions.
+
+In **Model library → Library tasks**, pause or cancel an active model or draft
+download. Changes take effect at the next transfer checkpoint. Cancelling
+keeps partial files so the same download can reuse them. On restart, unfinished
+tasks appear as paused. Select **Resume** to continue each one. Interrupted
+Prepare tasks restart the preparation workflow.
 
 ## Try a small agent task
 
@@ -49,6 +105,12 @@ Open a copy of the [calculator demo](examples/agent-demo/README.md) as the
 agent workspace. Ask the agent to run the four tests, fix `mean` in
 `calculator.py` and run the tests again. Review the patch and check that
 empty input raises `ValueError`. The demo README includes the CLI command.
+
+## Manage storage
+
+Open **Model library → Storage** to inspect original weights, prepared copies, auxiliary models, unfinished downloads and disposable build objects. **Verify SHA256** checks original weights against saved download receipts. Imported files without a receipt have no recorded checksum. **Clean up** shows the exact directory and file list. Unload models and finish or cancel pending tasks first. Recreate a removed prepared copy with **Prepare**. A managed draft can be downloaded again from its main model. External files and shared driver caches remain under your control.
+
+A corrupt temporary shard is fetched again once. Use **Retry** to resume a failed job without fetching verified shards again. Keep each checkpoint in its own folder. Deletion is blocked for ambiguous sets of shards.
 
 ## Prepare weights and add a draft
 
@@ -83,7 +145,7 @@ and `import mana` in Python. Version 0.1.0 depends on `mana-engine==0.1.0`.
 Put both wheels in one directory and activate a fresh virtual environment.
 
 ```sh
-python -m pip install ./mana_engine-0.1.0-py3-none-any.whl "./mana_workspace-0.1.0-py3-none-any.whl[platform,agent]"
+python -m pip install ./mana_engine-0.1.0-py3-none-any.whl ./mana_workspace-0.1.0-py3-none-any.whl
 mana platform
 ```
 

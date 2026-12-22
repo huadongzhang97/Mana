@@ -29,20 +29,35 @@ class ProcessTree:
         self.memory_limit_bytes = memory_limit_bytes
         self.job = None
         interpreter=sys.executable;environment=None
-        if module in ('mana.agent.perception_worker','mana.agent.browser_worker','mana.agent.document_worker','mana.agent.svg_worker','mana.agent.product_worker','mana.agent.terminal_worker','mana.agent.image_worker'):
+        # The normal browser worker must use the same Playwright build as setup.
+        requires_tools = module in {
+            "mana.agent.perception_worker", "mana.agent.svg_worker", "mana.agent.product_worker",
+            "mana.agent.terminal_worker", "mana.agent.image_worker",
+        }
+        bundled_browser = module == "mana.agent.browser_worker" and getattr(sys, "frozen", False)
+        if requires_tools or bundled_browser or module == "mana.agent.document_worker":
             local=project_path('.venv-agent-tools')
             executable=local/('Scripts/python.exe' if os.name=='nt' else 'bin/python')
             if (local/'mana-ready.json').is_file() and executable.is_file():
                 interpreter=str(executable)
                 environment=dict(os.environ,PYTHONNOUSERSITE='1')
                 environment.pop('PYTHONPATH',None);environment.pop('PYTHONHOME',None)
-            elif not getattr(sys,'frozen',False) and module in ('mana.agent.perception_worker','mana.agent.svg_worker','mana.agent.product_worker','mana.agent.terminal_worker','mana.agent.image_worker'):
+            elif not getattr(sys, 'frozen', False) and requires_tools:
                 raise ValueError('Independent tools environment missing; run python scripts/setup_agent_tools.py')
+        if module == "mana.agent.perception_worker":
+            # Limit auxiliary thread pools before importing NumPy, tokenizers or
+            # PyTorch. Per-model inference threads are configured by the worker.
+            environment = dict(environment if environment is not None else os.environ,
+                               OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="2",
+                               MKL_NUM_THREADS="2", TOKENIZERS_PARALLELISM="false")
         # The tools venv has neither distribution installed. Supply both
         # resolved import roots explicitly, including when they live apart.
-        bootstrap = ('import sys,runpy;sys.path[:0]=[sys.argv.pop(1),sys.argv.pop(1)];'
-                     'runpy.run_module(sys.argv.pop(1),run_name="__main__")')
-        argv = [interpreter, '-u', '-X', 'utf8', '-c', bootstrap,
+        # Keep the tools venv's pinned dependencies ahead of workspace site-packages.
+        # Isolated mode also excludes the user site and current working directory.
+        setup = ("sys.path.extend(roots)" if interpreter != sys.executable else "sys.path[:0]=roots")
+        bootstrap = ('import sys,runpy;roots=[sys.argv.pop(1),sys.argv.pop(1)];' + setup +
+                     ';runpy.run_module(sys.argv.pop(1),run_name="__main__")')
+        argv = [interpreter, '-I', '-u', '-X', 'utf8', '-c', bootstrap,
                 str(SOURCE_ROOT), str(MANA_ENGINE_IMPORT_ROOT), module]
         if getattr(sys,'frozen',False) and interpreter==sys.executable:
             argv=[interpreter,'--mana-worker',module]

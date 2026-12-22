@@ -1,4 +1,4 @@
-"""Download pinned auxiliary models into this checkout (no inference-time downloads)."""
+"""Download pinned auxiliary models into the shared Mana runtime directory (no inference-time downloads)."""
 import sys as _mana_sys
 from pathlib import Path as _MANAPath
 _mana_assets = _MANAPath(__file__).resolve().parents[1]
@@ -30,6 +30,8 @@ def download(name):
     for row in rows:
         file=row['rfilename']
         if not any(fnmatch.fnmatch(file,p) for p in patterns) or ('/' in file and name=='vision'):continue
+        if "/" in file and file!="onnx/model_quantized.onnx" or "\\" in file or ":" in file or file.startswith("."):
+            raise ValueError("Invalid model file")
         target=folder/file;target.parent.mkdir(parents=True,exist_ok=True)
         expected=row.get('lfs',{}).get('sha256');size=row.get('size')
         def digest(path):
@@ -48,6 +50,10 @@ def download(name):
             if expected and digest(part)!=expected:raise ValueError('download hash mismatch')
             part.replace(target)
         manifest.append(dict(file=file,bytes=target.stat().st_size,sha256=digest(target)))
+    required = {"embeddings":{"onnx/model_quantized.onnx","tokenizer.json"},
+                "vision":{"config.json","model.safetensors","tokenizer.json","preprocessor_config.json"}}
+    if not required[name].issubset({r["file"] for r in manifest}):
+        raise ValueError("Model snapshot is incomplete")
     (folder/'manifest.json').write_text(json.dumps(dict(repository=repo,revision=rev,files=manifest),indent=2),encoding='utf-8')
     print(name+': ready, '+str(sum(r['bytes'] for r in manifest))+' bytes',flush=True)
 

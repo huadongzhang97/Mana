@@ -12,7 +12,7 @@ class SemanticIndex:
         import numpy as np
         self.np=np;self.path=Path(model_path)
         onnx=self.path/'onnx/model_quantized.onnx';tokenizer=self.path/'tokenizer.json'
-        if not onnx.is_file() or not tokenizer.is_file():raise ValueError('embedding model missing; run python scripts/setup_agent_models.py --only embeddings')
+        if not onnx.is_file() or not tokenizer.is_file():raise ValueError('Install the knowledge model in Workspace setup before using local search.')
         self.tokenizer=optional_module('tokenizers').Tokenizer.from_file(str(tokenizer))
         self.tokenizer.enable_truncation(max_length=128);self.tokenizer.enable_padding(pad_id=0,pad_token='[PAD]')
         ort=optional_module('onnxruntime');options=ort.SessionOptions();options.intra_op_num_threads=threads;options.inter_op_num_threads=1

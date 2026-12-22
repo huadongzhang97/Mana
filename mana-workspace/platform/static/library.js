@@ -179,7 +179,7 @@ export function workspaceTools({api,run,loadModels,loadLocalModel,updateRuntime,
       }
       if (canManage) row.append(button("Delete",async()=>{
         const preview=await api("/api/library/delete-preview","POST",{id:m.id});
-        if (!confirm(t("Delete {0} weight files ({1}) for {2} from disk?",preview.files.length,bytes(preview.bytes),m.name))) return;
+        if (!await confirmFiles(preview)) return;
         await api("/api/library/delete","POST",{id:m.id,confirmation:preview.confirmation});
         await loadModels();
       },current || (active && installing) || jobs.some(j=>j.kind && (j.state==="queued" || activeStates.has(j.state)))));
@@ -218,7 +218,7 @@ export function workspaceTools({api,run,loadModels,loadLocalModel,updateRuntime,
   }
   const activeStates=new Set(["preparing","downloading"]);
   const queueLabels={queued:"Queued",preparing:"Checking files…",downloading:"Downloading",
-                     completed:"Downloaded",failed:"Download failed"};
+                     paused:"Paused",completed:"Downloaded",failed:"Download failed"};
 
   function updateAddButton() {
     const id=$("download-variant").value, root=$("download-root").value, add=$("download-start");
@@ -227,14 +227,28 @@ export function workspaceTools({api,run,loadModels,loadLocalModel,updateRuntime,
     add.textContent=t(duplicate?"Already in queue":"Add to queue");
   }
   function transferRow(job) {
-    const row=el("li"), info=el("div"), status=el("span",t(job.kind==="prepare"?({preparing:"Preparing…",completed:"Prepared",failed:"Preparation failed"}[job.state] || "Queued"):queueLabels[job.state]));
+    const row=el("li"), info=el("div"), status=el("span",t(job.kind==="prepare" && job.state!=="paused"?({preparing:"Preparing…",completed:"Prepared",failed:"Preparation failed"}[job.state] || "Queued"):queueLabels[job.state]));
     row.dataset.task=job.task_id;
+    row.dataset.stop=job.stopping || "";
     row.dataset.state=job.state;
     info.className="transfer-info";
     info.append(el("strong",[job.model,job.variant].filter(Boolean).join(" · ") || job.name),el("small",job.root));
+    if(job.kind==="verify") status.textContent=t(({downloading:"Verifying…",completed:"Verified",failed:"Verification failed"})[job.state]||queueLabels[job.state]);
+    if(job.state==="failed" && job.id) row.append(button("Retry",()=>changeQueue("retry",{task_id:job.task_id})));
     if(job.error) info.append(el("small",ManaUI.systemMessage(job.error)));
     status.className="transfer-state";
     row.append(info,status);
+    if(job.state==="paused" || (activeStates.has(job.state) && job.kind!=="prepare")) {
+      const actions=el("div");
+      actions.className="transfer-actions";
+      const first=job.state==="paused"?"resume":"pause";
+      for(const op of [first,"cancel"]) {
+        const label={resume:"Resume",pause:"Pause",cancel:"Cancel"}[op];
+        actions.append(button(label,()=>changeQueue(op,{task_id:job.task_id}),!!job.stopping));
+      }
+      if(job.stopping) status.textContent=t("Stopping…");
+      row.append(actions);
+    }
     if(activeStates.has(job.state)) {
       const progress=progressBar(job), detail=el("small");
       detail.className="transfer-detail";
@@ -250,7 +264,7 @@ export function workspaceTools({api,run,loadModels,loadLocalModel,updateRuntime,
     for(const [index,job] of jobs.entries()) {
       let row=rows.get(job.task_id);
       rows.delete(job.task_id);
-      if(!row || row.dataset.state!==job.state) {
+      if(!row || row.dataset.state!==job.state || row.dataset.stop!==(job.stopping || "")) {
         const next=transferRow(job);
         if(row) row.replaceWith(next);
         row=next;
@@ -265,6 +279,7 @@ export function workspaceTools({api,run,loadModels,loadLocalModel,updateRuntime,
     }
     for(const row of rows.values()) row.remove();
     $("queue-empty").hidden=jobs.length>0;
+    $("transfer-help").hidden=!jobs.some(j=>activeStates.has(j.state)||j.state==="paused");
     const waiting=jobs.filter(job=>job.state==="queued").length;
     const count=waiting?t("{0} waiting",waiting):"";
     if($("queue-count").textContent!==count) $("queue-count").textContent=count;
@@ -296,7 +311,25 @@ export function workspaceTools({api,run,loadModels,loadLocalModel,updateRuntime,
       if(epoch===queueEpoch) await applyTransfer(update);
     } finally {if(epoch===queueEpoch) scheduleTransferPoll();}
   }
-  async function library() {
+  let libraryEpoch=0;
+  async function library(rescan=false) {
+    const token=++libraryEpoch;
+    const refresh=$("library-refresh");
+    refresh.disabled=true;
+    refresh.textContent=t("Refreshing…");
+    $("library-view").setAttribute("aria-busy","true");
+    try {
+      if(rescan && canManage) await api("/api/models/refresh","POST",{});
+      await refreshLibrary();
+    } finally {
+      if(token===libraryEpoch) {
+        refresh.disabled=false;
+        refresh.textContent=t("Refresh models");
+        $("library-view").removeAttribute("aria-busy");
+      }
+    }
+  }
+  async function refreshLibrary() {
     await loadModels();
     if(!canManage) return;
     await checkDependencies();
@@ -320,8 +353,50 @@ export function workspaceTools({api,run,loadModels,loadLocalModel,updateRuntime,
     try {await changeQueue("download",{id:$("download-variant").value,root:$("download-root").value});}
     finally {submitting=false;updateAddButton();}
   });
+  function confirmFiles(preview) {
+    const dialog=$("delete-files");
+    $("delete-size").textContent=t("{0} files · {1}",preview.files.length,bytes(preview.bytes));
+    $("delete-folder").textContent=preview.folder;
+    $("delete-list").replaceChildren(...preview.files.map(f=>el("li",f)));
+    dialog.returnValue="cancel";
+    const answer=new Promise(resolve=>dialog.addEventListener("close",()=>resolve(dialog.returnValue==="delete"),{once:true}));
+    dialog.showModal();
+    return answer;
+  }
+  async function storage() {
+    const panel=$("storage-panel"), list=$("storage-items");
+    const data=await api("/api/library/storage","POST",{});
+    list.replaceChildren();
+    const base=installed.map(m=>({kind:"Original weights",label:m.name,folder:m.path,bytes:m.bytes,model:m}));
+    const rows=[...base,...data.items];
+    $("storage-total").textContent=t("Managed files · {0}",bytes(rows.reduce((n,r)=>n+(r.bytes||0),0)));
+    if(!rows.length) list.append(el("p",t("No installed models in the selected folders.")));
+    for(const row of rows) {
+      const section=el("section"), header=el("div"), details=el("details");
+      header.append(el("strong",row.label),el("span",bytes(row.bytes||0)));
+      details.append(el("summary",t(row.kind)),el("code",row.folder));
+      if(row.files) details.append(...row.files.map(f=>el("small",f)));
+      section.append(header,details);
+      if(row.model) {
+        if(row.model.format!=="native-pack")section.append(button("Verify SHA256",async()=>{
+          panel.close();await changeQueue("verify",{id:row.model.id});
+        }));
+      } else {
+        section.append(button("Clean up",async()=>{
+          if(!await confirmFiles(row))return;
+          panel.close();
+          await api("/api/library/clean","POST",{id:row.id,confirmation:row.confirmation});
+          await library(true);
+          await storage();
+        }));
+      }
+      list.append(section);
+    }
+    if(!panel.open)panel.showModal();
+  }
+  $("library-storage").onclick=()=>run(storage);
   $("library-folders").onclick=()=>run(()=>chooseModelFolders(api,library));
-  $("library-refresh").onclick=()=>run(async()=>{if(canManage) await api("/api/models/refresh","POST",{});await library();});
+  $("library-refresh").onclick=()=>run(()=>library(true));
   async function results() {
     const rows=await api("/api/benchmarks"), box=$("bench-history");box.replaceChildren();
     if(!rows.length){box.append(el("p",t("No benchmark results yet.")));return;}
@@ -406,8 +481,18 @@ export function workspaceTools({api,run,loadModels,loadLocalModel,updateRuntime,
   document.addEventListener("visibilitychange",activity);
   setTimeout(nextActivity,600);
   return {
-    models(data){installed=data.data||[];canManage=!!data.can_edit_folders;$("library-folders").hidden=$("library-catalog").hidden=!canManage;showInstalled();},
+    models(data){installed=data.data||[];canManage=!!data.can_edit_folders;$("library-storage").hidden=$("library-folders").hidden=$("library-catalog").hidden=!canManage;showInstalled();},
+    async recommend(id){
+      await library();
+      const item=catalog.find(r=>r.id===id);
+      if(!item) return;
+      catalogChoices(item.model);
+      variants();
+      $("download-variant").value=id;
+      updateAddButton();
+      $("library-catalog").scrollIntoView({block:"start"});
+    },
     runtimeChanged,
-    open(name){clearTimeout(timer);if(name==="Model library")run(library);if(name==="Performance")run(async()=>{await updateRuntime();await results();});}
+    open(name,skipLibrary){clearTimeout(timer);if(name==="Model library" && !skipLibrary)run(library);if(name==="Performance")run(async()=>{await updateRuntime();await results();});}
   };
 }

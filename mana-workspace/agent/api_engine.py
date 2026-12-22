@@ -1,12 +1,13 @@
-"""OpenAI-compatible completions for the existing tool execution loop."""
+"""External completions for the workspace tool execution loop."""
 import base64
 import json
 from .protocol import _unique
 
 
 class ApiEngine:
-    def __init__(self, resolve, model_id, control):
+    def __init__(self, resolve, model_id, control, reasoning_effort=None):
         self.resolve, self.model_id, self.control = resolve, model_id, control
+        self.reasoning_effort = reasoning_effort
         self.image_path = None
 
     @staticmethod
@@ -32,6 +33,20 @@ class ApiEngine:
 
     def model_messages(self, messages, connection):
         rows = self.messages(messages)
+        for row,source in zip(rows,messages):
+            if not row.get("tool_calls"):
+                continue
+            if connection.get("provider")=="api.deepseek.com" and source.get("reasoning_content"):
+                row["reasoning_content"]=source["reasoning_content"]
+            state=source.get("provider_state") or {}
+            if state.get("model")!=self.model_id:
+                continue
+            if connection.get("protocol")=="gemini":
+                for call,signature in zip(row["tool_calls"],state.get("signatures",[])):
+                    if signature:
+                        call["signature"]=signature
+            if connection.get("protocol")=="anthropic":
+                row["_thinking"]=state.get("thinking",[])
         if not connection.get('image_inputs') or not self.image_path:
             return rows
         # Send the latest approved image after the entire tool-result batch.
@@ -64,6 +79,8 @@ class ApiEngine:
         if not connection or not connection["tools"]:
             raise ValueError("The workspace API tool connection has been disabled.")
         payload = dict(messages=self.model_messages(messages,connection), max_tokens=tokens)
+        if self.reasoning_effort:
+            payload["reasoning_effort"]=self.reasoning_effort
         if definitions:
             payload["tools"] = definitions
         async def request():
@@ -97,6 +114,12 @@ class ApiEngine:
                 calls.append(dict(name=fn["name"],arguments=json.loads(fn["arguments"],object_pairs_hook=_unique)))
         content = message.get("content") or ""
         packet = {"tool_calls":calls, "content":content} if calls else {"final":content}
+        state={}
+        if calls and connection.get("protocol")=="gemini":
+            state=dict(model=self.model_id,signatures=[c.get("signature") for c in message["tool_calls"]])
+        elif calls and message.get("_thinking"):
+            state=dict(model=self.model_id,thinking=message["_thinking"])
         return dict(text=json.dumps(packet,ensure_ascii=False),agent_protocol="json",finish_reason=reason,
+                    provider_state=state,
                     reasoning_content=message.get("reasoning_content"),input_tokens=result["usage"]["prompt_tokens"],
                     output_tokens=result["usage"]["completion_tokens"] or tokens)

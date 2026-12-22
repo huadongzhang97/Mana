@@ -41,7 +41,11 @@
 #palette button {display:inline-flex;align-items:center;gap:6px}
 #palette .ico {width:15px;height:15px;color:var(--accent)}
 .flow-layout {display:grid;grid-template-columns:minmax(0,1.7fr) minmax(190px,1fr);gap:14px;align-items:stretch}
-.canvas-scroll {min-width:0;overflow:auto;border:1px solid var(--line);border-radius:12px;background:#f7faff}
+.canvas-frame {min-width:0}
+.canvas-scroll {overflow:auto;overscroll-behavior-x:contain;scroll-padding:8px;border:1px solid var(--line);border-radius:12px;background:#f7faff}
+#canvas-nav {display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px;font-size:12px;color:var(--muted)}
+#canvas-nav button {min-width:40px;padding:0 8px;font-size:18px;color:var(--accent)}
+#board .canvas-empty {display:grid;place-items:center;height:100%;margin:0;padding:16px;text-align:center;color:var(--secondary);font-size:14px;pointer-events:none}
 .collection-page #board {height:212px;margin:0;overflow:visible;border:0;border-radius:0;background:radial-gradient(circle,#bfcfe2 1px,transparent 1.1px);background-size:16px 16px}
 .collection-page .step {display:grid;grid-template-rows:17px 15px;align-content:center;gap:2px;text-align:start;width:136px;height:46px;padding:4px 10px;border:1px solid #a9c5ec;background:white;box-shadow:0 2px 4px #18395e10;color:var(--text)}
 .collection-page .step strong {font-size:13px;line-height:17px}

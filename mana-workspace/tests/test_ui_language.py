@@ -15,6 +15,47 @@ except ImportError:
 
 @unittest.skipUnless(sync_playwright, "requires Playwright and Chromium")
 class InterfaceLanguageTests(unittest.TestCase):
+    def test_narrow_workspace_canvas_and_dialog_scrolling(self):
+        with ExitStack() as stack:
+            host = stack.enter_context(workspace(Path(stack.enter_context(tempfile.TemporaryDirectory()))))
+            pw = stack.enter_context(sync_playwright())
+            try:
+                browser = stack.enter_context(pw.chromium.launch(channel="msedge" if os.name=="nt" else None))
+            except Error as exc:
+                if "Executable doesn't exist" in str(exc):
+                    self.skipTest("Chromium is unavailable")
+                raise
+            page = browser.new_page(locale="zh-CN", viewport={"width":360, "height":740})
+            page.goto(str(host.base_url))
+            page.locator("#open-side").click()
+            page.locator('[data-tab="Workflows"]').click()
+            expect(page.locator("#board .step").last).to_be_in_viewport(ratio=1)
+            expect(page.locator("#edges > path")).to_have_count(3)
+            self.assertTrue(page.evaluate("""async () => {
+                const loaded=await document.fonts.load('15px "Mana UI SC"', '工作流');
+                return loaded.length===1 && loaded[0].status==='loaded';
+            }"""))
+            page.locator("#newflow").click()
+            expect(page.locator(".canvas-empty")).to_be_visible()
+            for _ in range(4):
+                page.locator("#palette button").first.click()
+            expect(page.locator("#canvas-nav")).to_be_visible()
+            expect(page.locator("#board .step").last).to_be_in_viewport(ratio=1)
+            page.locator("#canvas-left").click()
+            expect(page.locator("#board .step").first).to_be_in_viewport(ratio=1)
+            page.locator("#open-side").click()
+            page.locator("#preferences").click()
+            body = page.locator(".settings-body")
+            body.evaluate("e=>e.scrollTop=e.scrollHeight")
+            self.assertTrue(body.evaluate("""e => e.scrollTop>0 &&
+                e.getBoundingClientRect().top >= e.previousElementSibling.getBoundingClientRect().bottom &&
+                e.getBoundingClientRect().bottom <= e.nextElementSibling.getBoundingClientRect().top"""))
+            page.locator("#settings-dialog [data-close]").click()
+            page.locator("#open-side").click()
+            page.locator("#preferences").click()
+            expect(page.locator("#settings-dialog .dialog-head")).to_be_in_viewport(ratio=1)
+            self.assertEqual(body.evaluate("e=>e.scrollTop"), 0)
+
     def test_network_access_key_controls(self):
         from secrets import token_urlsafe
         from mana.platform.sharing import lan_addresses

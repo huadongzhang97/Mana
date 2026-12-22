@@ -1,0 +1,81 @@
+#external-form {min-width:0}
+#external-fields :is(select,input:not([type=checkbox])) {min-width:0;width:100%;font-size:14px}
+#external-fields :is(.api-pair,.api-model-line) {clear:both;display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;margin-bottom:12px}
+#external-fields .api-model-line {grid-template-columns:minmax(0,1fr) auto}
+#external-fields :is(.api-pair,.api-model-line) label {display:grid;gap:5px;min-width:0;margin:0}
+#external-fields button {font-size:13px;min-height:38px}
+#external-forget {color:var(--danger)}
+#external-levels {padding:10px 12px;background:var(--canvas);border-radius:9px;font-size:13px;margin-bottom:12px}
+#external-levels summary {font-weight:600;cursor:pointer}
+#external-efforts {display:flex;flex-wrap:wrap;gap:6px}
+#external-efforts label {margin:0;align-items:center;gap:5px;border:1px solid var(--line);padding:5px 9px;border-radius:8px;cursor:pointer;background:white}
+#external-efforts label:has(:checked) {color:var(--accent);background:var(--active)}
+#external-efforts input {margin:0;accent-color:var(--accent)}
+#external-info,#external-status {white-space:pre-line;overflow-wrap:anywhere}
+#external-info:not(:empty),#external-status:not(:empty) {padding:10px 12px;border-radius:8px;background:var(--side)}
+#external-status[data-state=error] {background:var(--error-surface);color:var(--danger)}
+#external-status[data-state=ok] {color:var(--success)}
+#settings-dialog #external-efforts label {display:inline-flex;flex-direction:row;min-height:32px;border-radius:8px}
+.compose-tools {container-type:inline-size}
+.compose-tools > :is(#send,#attach,#send-followup,#delivery-override) {flex:none}
+.compose-choices {display:flex;align-items:center;min-width:0;gap:6px}
+.compose-choice {
+  position:relative;display:flex;flex-direction:row;align-items:center;gap:6px;min-width:0;
+  padding:0 7px 0 10px;height:32px;background:var(--side);color:var(--secondary);
+  font-size:13px;font-weight:500;border-radius:10px;white-space:nowrap;
+}
+.compose-choice span {overflow:hidden;text-overflow:ellipsis;min-width:0}
+#connection-short,#effort-short {display:none}
+.compose-choice .ico {width:16px;height:16px}
+.compose-choice .choice-arrow {width:14px;height:14px}
+.compose-choice:hover {background:var(--hover)}
+.compose-choice:focus-within {outline:2px solid var(--accent);outline-offset:1px}
+.compose-choice:has(select:disabled) {opacity:.65}
+.compose-choice select {
+  position:absolute;inset:0;opacity:0;width:100%;height:100%;min-width:0;
+  padding:0;border:0;font-size:14px;cursor:pointer;
+}
+.compose-choice select:disabled {cursor:default}
+#connection-bar {color:var(--text);max-width:365px}
+#effort-bar {flex:none}
+#effort-bar .ico:first-child {color:var(--accent)}
+.ico[data-icon="provider-openai"] {color:#152941}
+.ico[data-icon="provider-claude"] {color:#cb633d}
+.ico[data-icon="provider-gemini"] {color:#306ee9}
+.ico[data-icon="provider-deepseek"] {color:#215eff}
+.ico[data-icon="provider-qwen"],.ico[data-icon="provider-studio"] {color:#7454dc}
+.ico[data-icon="provider-router"] {color:#50657e}
+/* The system picker remains available on browsers without customizable selects. */
+@supports (appearance:base-select) {
+  .compose-choice select,.compose-choice select::picker(select) {appearance:base-select}
+  .compose-choice select::picker(select) {
+    opacity:1;margin-block:6px;padding:5px;width:max-content;min-width:anchor-size(width);
+    max-width:calc(100vw - 24px);max-height:min(340px,55vh);overflow:auto;
+    background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:13px;
+    box-shadow:0 8px 28px #122d5024;font-size:14px;white-space:normal;
+  }
+  .compose-choice option {display:flex;gap:9px;align-items:center;border-radius:8px;min-height:37px;padding:7px 10px;overflow-wrap:anywhere;color:var(--text);font-weight:400}
+  .compose-choice option::checkmark {order:1;margin-left:auto;color:var(--accent)}
+  .compose-choice option:checked {background:var(--side);color:var(--accent)}
+  .compose-choice option:is(:hover,:focus-visible) {background:var(--active)}
+}
+@container (max-width:530px) {
+  .compose-choice {padding:0 5px 0 7px;gap:3px;font-size:12px;height:35px}
+  #connection-label,#effort-label {display:none}
+  #connection-short,#effort-short {display:block}
+  .compose-choice .choice-arrow {width:12px}
+  .compose-choices {gap:4px}
+}
+@container (max-width:630px) {
+  .compose-choices:has(~ #delivery-override:not([hidden])) {display:none}
+}
+@container (max-width:350px) {
+  #effort-bar .ico:first-child {width:13px}
+  #effort-bar {max-width:97px}
+  .compose-tools #attach {width:28px}
+}
+@media(max-width:510px){
+  #external-fields .api-pair {grid-template-columns:minmax(0,1fr)}
+  #external-fields button {padding:7px 9px}
+  .compose-tools {gap:4px}
+}

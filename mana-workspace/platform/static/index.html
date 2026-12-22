@@ -12,8 +12,10 @@
     <script src="/assets/markdown.js" defer></script>
     <script src="/assets/model-folders.js" defer></script>
     <link rel="stylesheet" href="/assets/library.css" />
+    <link rel="stylesheet" href="/assets/setup.css" />
     <link rel="stylesheet" href="/assets/surfaces.css" />
     <link rel="stylesheet" href="/assets/collections.css" />
+    <link rel="stylesheet" href="/assets/external-api.css" />
     <link rel="icon" type="image/png" href="/assets/icon.png" />
     <script type="module" src="/assets/workspace.js"></script>
   </head>
@@ -60,18 +62,52 @@
               <textarea id="prompt" rows="1" placeholder="Ask anything" aria-label="Message"></textarea>
               <div class="compose-tools"><button type="button" id="attach" class="icon-button" title="Attach a text file" aria-label="Attach a text file"><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#plus"></use></svg></button>
                 <input id="text-file" type="file" accept=".txt,.md,.csv,.json,.py,.js,.ts,.log,.cpp,.h" hidden />
-                <select id="reasoning-effort" class="effort-picker" aria-label="Reasoning effort" title="Reasoning effort" hidden></select>
+                <div class="compose-choices">
+                  <label id="connection-bar" class="compose-choice" hidden>
+                    <svg id="connection-icon" class="ico" aria-hidden="true"><use href="/assets/icons.svg#model"></use></svg>
+                    <span id="connection-label" aria-hidden="true"></span>
+                    <span id="connection-short" aria-hidden="true"></span>
+                    <svg class="ico choice-arrow" aria-hidden="true"><use href="/assets/icons.svg#down"></use></svg>
+                    <select id="chat-connection" aria-label="Chat model"></select>
+                  </label>
+                  <label id="effort-bar" class="compose-choice" hidden>
+                    <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#intensity"></use></svg>
+                    <span id="effort-label" aria-hidden="true"></span>
+                    <span id="effort-short" aria-hidden="true"></span>
+                    <svg class="ico choice-arrow" aria-hidden="true"><use href="/assets/icons.svg#down"></use></svg>
+                    <select id="reasoning-effort" aria-label="Reasoning effort" hidden></select>
+                  </label>
+                </div>
                 <select id="delivery-override" class="effort-picker" aria-label="Send this message" hidden><option value="queue">Queue</option><option value="steer">Steer</option></select>
                 <button id="send-followup" type="button" hidden></button>
                 <button id="send" type="submit" aria-label="Send message" title="Send message" disabled><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#up"></use></svg></button>
               </div>
             </form>
-            <div id="context-strip"><label for="context-meter">Context</label><progress id="context-meter" value="0" max="1"></progress><span id="context-value"></span><button id="compact-context" type="button">Compact context</button></div>
+            <div id="context-strip"><label for="context-meter">Context</label><progress id="context-meter" value="0" max="1"></progress><span id="context-value"></span><label class="reply-limit"><span>Output limit</span><select id="reply-limit" aria-label="Maximum output tokens"><option>256</option><option selected>512</option><option>1024</option><option>2048</option><option>4096</option><option>8192</option></select></label><button id="compact-context" type="button">Compact context</button></div>
+            <dialog id="share-history" aria-labelledby="share-title">
+              <form method="dialog">
+                <h2 id="share-title">Change API model?</h2>
+                <strong id="share-destination"></strong>
+                <p>Continuing sends chat history, including attached text, to this connection. A new chat sends only the new request and its enabled context.</p>
+                <div class="decision-actions"><button value="cancel" autofocus>Cancel</button><button value="new" id="share-new">New chat</button><button value="share" class="primary">Share history</button></div>
+              </form>
+            </dialog>
+            <button id="setup-start" hidden type="button" class="setup-entry">Check this PC and choose a model</button>
             <button id="setup-model" class="setup-model" hidden><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#model"></use></svg><span>Set up a model</span><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#down"></use></svg></button>
           </div>
         </section>
         <section data-name="Model library" id="library-view" hidden>
-          <div class="page-heading"><span class="page-glyph"><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#model"></use></svg></span><h1>Model library</h1><div class="heading-actions"><button id="library-folders" hidden>Model folders</button> <button id="library-refresh">Refresh models</button></div></div>
+          <div class="page-heading"><span class="page-glyph"><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#model"></use></svg></span><h1>Model library</h1><div class="heading-actions"><button id="library-storage" hidden>Storage</button> <button id="library-folders" hidden>Model folders</button> <button id="library-refresh">Refresh models</button></div></div>
+          <dialog id="storage-panel" aria-labelledby="storage-title">
+            <div class="pane-heading"><h2 id="storage-title">Model storage</h2><form method="dialog"><button>Close</button></form></div>
+            <p id="storage-total"></p><div id="storage-items"></div>
+          </dialog>
+          <dialog id="delete-files" aria-labelledby="delete-title">
+            <form method="dialog"><h2 id="delete-title">Delete these files?</h2>
+              <p id="delete-size"></p><code id="delete-folder"></code><ul id="delete-list"></ul>
+              <div class="decision-actions"><button value="cancel" autofocus>Cancel</button><button value="delete">Delete</button></div>
+            </form>
+          </dialog>
           <dialog id="library-action" aria-labelledby="action-title">
             <div class="dialog-head"><h2 id="action-title"></h2></div>
             <strong id="action-model"></strong><p id="action-note"></p>
@@ -89,6 +125,7 @@
             <label>Destination folder<select id="download-root"></select></label><button class="primary" id="download-start" disabled>Add to queue</button></div>
             <section class="transfer-panel" aria-labelledby="queue-heading">
               <div class="pane-heading"><h3 id="queue-heading">Library tasks</h3><span id="queue-count" role="status"></span></div>
+              <p class="draft-note" id="transfer-help" hidden>Cancel keeps partial files. After restart, resume unfinished tasks here.</p>
               <p id="queue-empty">No tasks yet.</p><ol id="download-jobs"></ol>
             </section>
           </article>
@@ -103,7 +140,7 @@
           <article class="library-panel"><h2>Recent results</h2><div id="bench-history" class="benchmark-results"></div></article>
         </section>
         <section data-name="Knowledge bases" id="knowledge-view" class="collection-page" hidden>
-          <div class="page-heading"><span class="page-glyph"><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#book"></use></svg></span><h1>Knowledge bases</h1></div>
+          <div class="page-heading"><span class="page-glyph"><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#book"></use></svg></span><h1>Knowledge bases</h1><div class="heading-actions"><button id="setup-knowledge" hidden>Knowledge model</button></div></div>
           <div class="tools-grid collection-grid">
             <article class="full"><h2>Ask your knowledge base</h2>
               <div class="kb-search-fields"><label>Knowledge bases<select id="kb"></select></label>
@@ -129,7 +166,14 @@
               <div class="flow-selector"><label>Saved workflows<select id="flows"></select></label><button id="newflow">Create</button></div>
               <label class="flow-name">Name<input id="flowname" value="New workflow" maxlength="160" /></label>
               <div id="palette" aria-label="Add a step" role="group"></div>
-              <div class="flow-layout"><div class="canvas-scroll"><div id="board"><svg id="edges" aria-hidden="true"></svg></div></div>
+              <div class="flow-layout"><div class="canvas-frame">
+                <div class="canvas-scroll" tabindex="0" role="region" aria-label="Workflow canvas"><div id="board"><svg id="edges" aria-hidden="true"></svg></div></div>
+                <div id="canvas-nav" hidden>
+                  <button id="canvas-left" type="button" aria-label="Scroll left" aria-controls="board">←</button>
+                  <span>Scroll to see more steps</span>
+                  <button id="canvas-right" type="button" aria-label="Scroll right" aria-controls="board">→</button>
+                </div>
+              </div>
                 <aside class="node-panel"><h2>Step settings</h2><div id="edit"></div></aside></div>
               <div class="collection-actions"><button id="runflow" class="primary" disabled>Run</button><button id="saveflow" disabled>Save</button><span id="flow-feedback" role="status"></span></div>
               <div class="model-notice" id="flow-model-notice" hidden><span role="status">This workflow needs a loaded local chat model.</span><button id="flow-select-model">Select model</button></div>
@@ -162,20 +206,54 @@
         </section>
       </main>
     </div>
-    <dialog id="settings-dialog" class="sheet"><div class="dialog-head"><h2>Settings</h2><button class="icon-button" data-close aria-label="Close"><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#close"></use></svg></button></div>
+    <dialog id="setup-dialog" aria-labelledby="setup-title">
+      <div class="dialog-head"><h2 id="setup-title">Workspace setup</h2>
+        <button id="setup-close" class="icon-button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#close"></use></svg></button></div>
+      <div class="setup-body">
+        <section><div class="setup-title"><h3>1. Check this PC</h3><button id="setup-refresh">Check again</button></div>
+          <p id="setup-device"></p><p id="setup-checks"></p><p id="setup-hint"></p></section>
+        <section><h3>2. Connect a model</h3><p id="setup-choice"></p>
+          <div class="setup-actions"><button id="setup-local" class="primary">Open model library</button><button id="setup-api">External API</button></div>
+          <p>Choose a model folder, then download or load weights. Install the backend from Installed models.</p></section>
+        <section><h3>3. Add optional tools</h3><div id="setup-tools"></div>
+          <p id="setup-status" role="status" aria-live="polite"></p>
+          <progress id="setup-progress" hidden aria-label="Installation progress"></progress>
+          <p>Downloads start only when you select Install. Restart Mana after installing OCR or vision tools.</p>
+        </section>
+      </div>
+    </dialog>
+    <dialog id="settings-dialog" class="sheet" aria-labelledby="settings-title"><div class="dialog-head"><h2 id="settings-title">Settings</h2><button class="icon-button" data-close aria-label="Close"><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#close"></use></svg></button></div>
       <div class="settings-body">
+        <button id="setup-settings" type="button" hidden>Workspace setup</button>
       <label id="model-source-field" class="setting-row" hidden><span>Model source</span><select id="model-source"><option value="local">Local model</option><option value="external">External API</option></select></label>
       <form id="external-form" hidden><fieldset class="settings-group" id="external-fields">
         <legend>External API</legend>
+        <label id="saved-connection-row" hidden>Saved connections<select id="saved-connection"></select></label>
+        <div class="api-pair">
+          <label>Provider<select id="external-preset"></select></label>
+          <label>Protocol<select id="external-protocol"><option value="auto">Auto detect</option><option value="openai">Chat Completions</option><option value="anthropic">Anthropic Messages</option><option value="gemini">Gemini GenerateContent</option></select></label>
+        </div>
         <label>API base URL<input id="external-url" type="url" placeholder="https://api.example.com/v1" required autocomplete="off" aria-describedby="external-url-hint" /></label>
         <p id="external-url-hint">On a trusted LAN, you can use a private IPv4 HTTP address. HTTP sends the API key and requests without encryption.</p>
-        <label>Model ID<input id="external-id" placeholder="model-id" required maxlength="200" autocomplete="off" /></label>
         <label>API key (optional)<input id="external-key" type="password" autocomplete="new-password" maxlength="16384" /></label>
+        <p id="external-key-note" hidden>Models at this endpoint share a key. Saving a new key updates them all.</p>
+        <div class="api-model-line">
+          <label>Model ID<input id="external-id" placeholder="model-id" required maxlength="200" autocomplete="off" /></label>
+          <button type="button" id="external-list">Fetch models</button>
+        </div>
+        <label id="external-results" hidden>Available models<select id="external-models"></select></label>
+        <p id="external-info" aria-live="polite"></p>
         <label>Context budget (tokens)<input id="external-context" type="number" value="32768" min="4096" max="2097152" required /></label>
+        <details id="external-levels" hidden><summary><span id="external-level-label">Reasoning levels</span></summary>
+          <p id="external-level-hint">Leave all unchecked to use the model default.</p>
+          <div id="external-efforts"></div>
+        </details>
+        <label class="access-toggle"><span>Stream chat replies</span><input id="external-stream" type="checkbox" checked /></label>
         <label class="access-toggle"><span>Allow this model to call workspace tools</span><input id="external-tools" type="checkbox" /></label>
         <label class="access-toggle"><span>Enable approved image input for this API model</span><input id="external-images" type="checkbox" /></label>
-        <p>Use a Chat Completions compatible endpoint. The provider receives the conversation and any retrieved passages or tool results used in the request.</p>
-        <div class="button-row"><button class="primary" type="submit">Use external API</button><button id="external-forget" type="button" hidden>Forget connection</button></div>
+        <p>The provider receives the conversation and any retrieved passages or tool results used in the request.</p>
+        <p>Testing sends a short prompt and may incur a charge.</p>
+        <div class="button-row"><button class="primary" type="submit">Use external API</button><button id="external-test" type="button">Test connection</button><button id="external-forget" type="button" hidden>Forget connection</button></div>
         <p id="external-status" role="status"></p>
       </fieldset></form>
       <form id="model-settings-form">

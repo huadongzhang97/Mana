@@ -29,7 +29,7 @@ def stage_packages(destination):
                 continue
             if name == "mana/platform" and relative.parts[0] in ("launcher", "serving"):
                 continue
-            if source.suffix not in {".py", ".ps1", ".css", ".html", ".js", ".svg", ".png", ".json", ".jsonl"}:
+            if source.suffix not in {".py", ".ps1", ".css", ".html", ".js", ".svg", ".png", ".woff", ".json", ".jsonl"}:
                 continue
             (target / relative).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, target / relative)

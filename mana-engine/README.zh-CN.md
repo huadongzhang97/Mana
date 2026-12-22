@@ -54,6 +54,8 @@ mana-engine run qwen --model "$model" --prompt "天空为什么是蓝色的？" 
 
 **构建选项。** 安装器会创建虚拟环境并构建所选后端。省略 `--model qwen4` 会构建本机适用的全部后端，首次可能下载数 GB 依赖。用 `--dry-run` 预览安装计划，`--no-build` 暂缓原生构建，`--venv 路径` 指定虚拟环境。详见[构建指南](docs/build.md)。
 
+下载支持断点续传，临时分片校验失败时会重新下载该分片一次。已有正式权重校验失败时不会自动覆盖。
+
 ## 选择模型
 
 为 `mana-engine setup` 和 `mana-engine doctor` 传入相同的选项。例如，先运行 `mana-engine setup --model glm --format gguf`，再运行 `mana-engine doctor --model glm --format gguf`。其他权重格式的用法见[模型指南](docs/models.md)。

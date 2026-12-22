@@ -19,6 +19,21 @@
 .model-info small,#bench-model,#permission-hint {color:#456074}.model-info small {margin-top:.25rem}
 .library-fields select {max-width:100%}.model-item button,#context-strip button {font-size:.82rem}
 #context-strip {justify-content:center;color:#46667c;font-size:.76rem;gap:.45rem;margin:.4rem 0}
+#storage-panel,#delete-files {width:min(600px,92vw);max-height:80dvh;overflow:auto;overflow-wrap:anywhere}
+#storage-items section {border-top:1px solid var(--line);padding:12px 0;display:grid;gap:6px;grid-template-columns:minmax(0,1fr) auto}
+#storage-items section>div {grid-column:1/-1;display:flex;justify-content:space-between;gap:8px}
+#storage-items details {align-self:center;min-width:0}
+#storage-items summary {cursor:pointer;color:var(--muted)}
+#storage-items code,#storage-items small {display:block;margin:4px 0}
+#storage-items button {align-self:start}
+#delete-list {max-height:40dvh;overflow:auto}
+#delete-files [value=delete] {color:#ac3022}
+.reply-limit,.reply-cut,.decision-actions {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#reply-limit {min-width:0;width:auto;padding:2px 5px;font-size:inherit}
+.reply-cut {margin-top:10px;color:var(--muted);font-size:.85rem}
+.decision-actions {justify-content:flex-end;margin-top:1rem}
+#share-history {max-width:min(440px,90vw);overflow-wrap:anywhere}
+.schedule-item>div {min-width:0;overflow-wrap:anywhere}
 #context-strip label {margin:0;font-size:inherit;color:inherit}#context-strip button {padding:.12rem .48rem}
 progress {accent-color:#1373a9}.load-progress {padding:.55rem 0;font-size:.85rem}
 .load-progress progress {width:min(100%,22rem)}
@@ -37,7 +52,11 @@ progress {accent-color:#1373a9}.load-progress {padding:.55rem 0;font-size:.85rem
 .transfer-info {display:grid;gap:.25rem;font-size:.88rem;overflow-wrap:anywhere}
 .transfer-state {font-size:.8rem;color:var(--secondary)}
 #download-jobs li[data-state=downloading] .transfer-state {color:var(--accent)}
-#download-jobs li[data-state=failed] .transfer-state {color:#a02e26}
+#download-jobs li[data-state=failed] :is(.transfer-state,.transfer-info small:last-child) {color:var(--danger)}
+#download-jobs li[data-state=completed] .transfer-state {color:var(--success)}
+#queue-empty {margin:0;padding:12px 14px;background:var(--canvas);border-radius:9px}
+#download-jobs li .transfer-actions button {min-height:36px}
+#library-view[aria-busy=true] #library-refresh {cursor:progress}
 #download-jobs button {font-size:.78rem}
 #download-jobs progress,.transfer-detail {grid-column:1/-1;width:100%;overflow-wrap:anywhere}
 @media(max-width:480px){#download-jobs li {grid-template-columns:minmax(0,1fr) auto}#download-jobs button {grid-column:1/-1;justify-self:start}}
@@ -67,3 +86,6 @@ progress {accent-color:#1373a9}.load-progress {padding:.55rem 0;font-size:.85rem
   .model-identity {flex-basis:100%}
   .model-identity .model-info {flex:1}
 }
+
+.transfer-actions {display:flex;gap:.4rem;flex-wrap:wrap}
+@media(max-width:540px){#download-jobs .transfer-actions{grid-column:1/-1}}

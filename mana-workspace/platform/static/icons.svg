@@ -25,4 +25,13 @@
   <symbol id="chip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="3"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></symbol>
   <symbol id="pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13h4l3-8 4 15 3-10 2 3h4"/></symbol>
   <symbol id="terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m6.5 9 3 3-3 3m6 0h4"/></symbol>
+  <symbol id="intensity" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.7"><path d="M4 19v-4m5 4v-8m5 8V7m5 12V3"/></symbol>
+  <symbol id="provider-openai" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><ellipse cx="12" cy="12" rx="5.6" ry="10"/><ellipse cx="12" cy="12" rx="5.6" ry="10" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="5.6" ry="10" transform="rotate(120 12 12)"/></symbol>
+  <symbol id="provider-claude" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><path d="M12 1v22M1 12h22M6 2.5l12 19M2.5 6l19 12M18 2.5l-12 19M21.5 6l-19 12"/></symbol>
+  <symbol id="provider-gemini" viewBox="0 0 24 24"><path fill="currentColor" d="M12 0Q14 10 24 12Q14 14 12 24Q10 14 0 12Q10 10 12 0"/></symbol>
+  <symbol id="provider-deepseek" viewBox="0 0 24 24"><path fill="currentColor" d="M1 12Q5 5 13 11Q20 16 20 9L16 5Q20 4 21 6L24 4Q23 9 22 9Q21 20 11 20Q4 20 1 12Z"/><circle cx="7" cy="12.5" r="1.2" fill="white"/></symbol>
+  <symbol id="provider-router" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M1 12h5c6 0 5-7 11-7h5m-5-4 5 4-5 4M6 12c6 0 5 7 11 7h5m-5-4 5 4-5 4"/></symbol>
+  <symbol id="provider-qwen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><path d="M12 1 22 18H2ZM12 23 2 6h20Z"/></symbol>
+  <symbol id="provider-ollama" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M5 10Q2 1 6 2L9 8Q12 7 15 8L18 2Q22 1 19 10C26 26-2 26 5 10Z"/><path d="M8 12v2m8-2v2m-6 2h4m-2 0v2"/></symbol>
+  <symbol id="provider-studio" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="m2 18 6-13 8 13h6L16 6l-5 10"/></symbol>
 </svg>

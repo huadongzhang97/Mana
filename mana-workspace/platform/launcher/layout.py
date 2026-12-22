@@ -41,8 +41,8 @@ def local_settings():
 def _runtime_root():
     explicit = os.environ.get("MANA_RUNTIME_ROOT")
     value = explicit or local_settings().get("runtime_root")
-    shared_checkout = os.environ.get("WSL_DISTRO_NAME") and re.match(r"^/mnt/[a-z]/", str(SOURCE_ROOT))
-    if shared_checkout and not explicit and value is None:
+    shared_checkout = bool(os.environ.get("WSL_DISTRO_NAME"))
+    if shared_checkout and value is None:
         return Path.home() / "mana-linux"
     if value is not None:
         if not isinstance(value, str) or not value.strip():
@@ -52,8 +52,7 @@ def _runtime_root():
         if shared_checkout and not explicit and re.match(r"^/mnt/[a-z](?:/|$)", str(resolved)):
             return Path.home() / "mana-linux"
         return resolved
-    if IS_SOURCE_CHECKOUT:
-        return SOURCE_ROOT
+    # Source entry points and installed commands share one per-user data root.
     base = Path(os.environ.get("LOCALAPPDATA", Path.home() / ".local/share"))
     return base / "Mana"
 

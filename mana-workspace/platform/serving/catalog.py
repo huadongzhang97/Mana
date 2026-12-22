@@ -104,7 +104,9 @@ def discover(roots=None):
                 weights=' '.join(p.name.lower() for p in folder.glob('*.gguf') if target_gguf(p))
                 family=next((family for marker,family in families if marker in weights),None)
             if not family:continue
-            path=str(folder.resolve());ident=hashlib.sha256(path.lower().encode()).hexdigest()[:16]
+            path=str(folder.resolve())
+            # Preserve Windows IDs. Linux paths can differ by case.
+            ident=hashlib.sha256((path.lower() if os.name == "nt" else path).encode()).hexdigest()[:16]
             gguf=[p for pattern in ('*.gguf','*/*.gguf') for p in folder.glob(pattern)
                   if p.parent.name.lower() not in ('mtp','mmproj','dspark') and not p.parent.name.startswith('.')
                   and target_gguf(p)]
@@ -171,7 +173,10 @@ def discover(roots=None):
                 context_limit=limit,sampling=['greedy']))
     from mana_engine.api import capabilities
     from mana_engine.dependencies import check_entry, missing, model_target
-    for entry in result:
+    old_ids = [hashlib.sha256(row["path"].lower().encode()).hexdigest()[:16] for row in result]
+    for entry, old_id in zip(result, old_ids):
+        if entry["id"] != old_id and old_ids.count(old_id) == 1:
+            entry["legacy_id"] = old_id
         try:
             entry['capabilities']=capabilities(entry)
             check_entry(entry)

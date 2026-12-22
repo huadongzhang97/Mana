@@ -623,6 +623,8 @@ def run_task(engine,config,tools,directory,emit=None,control=None,on_pool=None):
             message=dict(role='assistant',content=content)
             reasoning=generated.get('reasoning_content') or parsed['reasoning_content']
             if reasoning:message['reasoning_content']=reasoning
+            if calls and generated.get('provider_state'):
+                message['provider_state']=generated['provider_state']
             if calls:message['tool_calls']=calls
             messages.append(message);save()
             if not calls:

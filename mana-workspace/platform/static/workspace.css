@@ -1,6 +1,13 @@
+/* Only needed when the browser has no local simplified Chinese UI font. */
+@font-face {
+  font-family:"Mana UI SC";
+  src:url("./mana-ui-sc.woff") format("woff");
+  font-display:swap;
+  unicode-range:U+3000-303F,U+3400-9FFF,U+FF01-FFEF;
+}
 :root {
   --rail: 260px; --column: 760px;
-  font: 15px/1.5 Inter, "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  font: 15px/1.5 Inter, "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Noto Sans SC", "WenQuanYi Micro Hei", "Mana UI SC", sans-serif;
 }
 * { box-sizing: border-box; }
 body { margin:0; background:var(--bg); color:var(--text); }
@@ -112,7 +119,7 @@ h2 { font-size:20px; font-weight:600; }
 .waiting:before { content:""; width:8px; height:8px; border-radius:50%; background:currentColor; animation:pulse 1.3s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity:.3; } }
 @media(prefers-reduced-motion:reduce) { .waiting:before { animation:none; } }
-#status:not(:empty) { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); z-index:12; max-width:min(610px,92vw); max-height:25dvh; overflow:auto; padding:9px 16px; border:1px solid var(--line); background:var(--side); color:var(--text); border-radius:12px; box-shadow:var(--shadow); font-size:14px; }
+#status:not(:empty) { position:fixed; left:50%; bottom:calc(20px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:12; width:max-content; max-width:min(610px,92vw); max-height:25dvh; overflow:auto; overflow-wrap:anywhere; padding:9px 16px; border:1px solid var(--line); background:var(--side); color:var(--text); border-radius:12px; box-shadow:var(--shadow); font-size:14px; }
 #login { height:100dvh; display:grid; place-items:center; padding:20px; }
 .login-card { width:min(355px,100%); }
 .login-card h1 { margin:20px 0; }

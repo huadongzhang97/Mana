@@ -35,6 +35,25 @@ workspace without opening it. On WSL with a checkout under `/mnt/`, use the
 environment path printed by the installer. Each directory also has its own
 installer, build metadata, tests and bilingual guide.
 
+## First run
+
+Open **Check this PC and choose a model** on the welcome screen, or go to
+**Settings → Workspace setup**. Check your GPU, RAM, CUDA and compiler, then
+open a suggested model in the library or connect an external API. The
+suggestion does not start a download.
+
+Install local search, browser support, OCR and vision as needed. The
+[workspace guide](mana-workspace/README.md#workspace-setup) covers storage,
+download recovery and Linux prerequisites.
+
+To use a hosted or LAN model, open **Settings → Model source → External API**.
+Select a provider, fetch its models or enter an ID, then save the connection.
+Switch models and reasoning levels in the composer. The optional connection
+test sends a short prompt and may incur charges. See
+[external model setup](mana-workspace/README.md#external-models).
+
+Use **Model library → Storage** to verify downloads and clean up managed copies. Chat asks before sharing history with a different API connection. Scheduled workflows retain their selected API connection independently.
+
 Local inference requires compatible hardware, CUDA and C++ build tools.
 See [hardware and builds](mana-engine/docs/build.md), [models](mana-engine/docs/models.md)
 and [workspace setup](mana-workspace/docs/build.md).

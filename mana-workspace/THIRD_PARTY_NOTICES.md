@@ -3,6 +3,15 @@
 Mana provides the workspace, agent tools and model management. Mana Engine supplies
 the inference runtime and native components.
 
+## Chinese interface fallback
+
+`platform/static/mana-ui-sc.woff` is a renamed, regular-weight subset of
+[Noto Sans SC](https://github.com/notofonts/noto-cjk), version 2.04.
+© 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
+The font is distributed under the SIL Open Font License 1.1. See
+`OFL-Mana-UI-SC.txt`. It covers Chinese interface text on browsers without
+local CJK fonts. User documents and model output may require system fonts.
+
 ## Local search
 
 The full workspace includes the quantized ONNX model and tokenizer from

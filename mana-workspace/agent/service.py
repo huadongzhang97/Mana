@@ -258,7 +258,7 @@ class AgentService:
         with target.open('xb') as f:f.write(data)
         return dict(path=relative,name=name,bytes=len(data))
 
-    def submit(self,body):
+    def submit(self,body,*,scheduled_resolver=None):
         if not isinstance(body,dict) or set(body)-{'session_id','task','workspace','permission','allow_exec','max_steps','max_tokens','timeout','verify','protocol','auto_output_tokens','subagents_enabled','max_subagents','context_management','tool_discovery','knowledge_scope','reasoning_effort','model','chat_history'}:
             raise ValueError('invalid task fields')
         history = body.get('chat_history', [])
@@ -280,11 +280,13 @@ class AgentService:
             selected=body.get('model')
             if not selected and body.get('session_id'):
                 selected=self.read(body['session_id']).get('api_model')
-            remote=self.api_connection(selected) if self.api_connection and selected else None
+            resolver=scheduled_resolver or self.api_connection
+            remote=resolver(selected) if resolver and selected else None
             if remote:
                 if not remote['tools']:raise ValueError('Tool use is disabled for this API connection.')
                 model=dict(id=remote['id'],name=remote['model'],path=remote['id'],settings={'context':remote['context']},
                            capabilities={'agent_tools':True,'image_input':bool(remote.get('image_inputs'))},
+                           reasoning_efforts=remote.get('reasoning_efforts',[]),
                            image_provider=remote.get('provider',''),external_api=True)
                 snapshot={'state':'ready'}
             else:
@@ -373,7 +375,7 @@ class AgentService:
             session['attempts'].append(attempt);write_json(folder/'session.json',session)
             self.controls[ident] = Control(directory)
             self.controls[ident].device_mode=mode
-            self.jobs.put((ident,directory,config,bool(remote)))
+            self.jobs.put((ident,directory,config,resolver if remote else None))
             return self.read(ident)
 
     def _update(self,ident,**changes):
@@ -411,7 +413,7 @@ class AgentService:
             try:
                 if remote:
                     from .api_engine import ApiEngine
-                    engine=ApiEngine(self.api_connection,config['model']['id'],control)
+                    engine=ApiEngine(remote,config['model']['id'],control,config.get('reasoning_effort'))
                 else:
                     drain = getattr(self.manager,'wait_for_cancelled_stream',None)
                     if drain is not None:drain()

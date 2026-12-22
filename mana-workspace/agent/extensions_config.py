@@ -1,12 +1,18 @@
 """Trusted operator configuration, never taken from model/tool output."""
 import copy
+import os
 from pathlib import Path
 import re
 import sys
 from urllib.parse import urlsplit
 
 
-DEFAULT_BROWSER_CHANNEL = "msedge" if sys.platform == "win32" else "chromium"
+DEFAULT_BROWSER_CHANNEL = "chromium"
+if sys.platform == "win32" and any(
+    (Path(os.environ[name]) / "Microsoft/Edge/Application/msedge.exe").is_file()
+    for name in ("ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA") if os.environ.get(name)
+):
+    DEFAULT_BROWSER_CHANNEL = "msedge"
 
 
 def origin(url):

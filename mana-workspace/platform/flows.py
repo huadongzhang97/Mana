@@ -141,7 +141,7 @@ class Runner:
                 "SELECT * FROM schedules WHERE due<=?", (now,)
             ).fetchall():
                 self.submit(
-                    dict(tenant=s["tenant"], user=s["owner"], admin=False, model=s["model"]),
+                    dict(tenant=s["tenant"], user=s["owner"], admin=False, model=s["model"], scheduled=True),
                     s["workflow"],
                     db, schedule=s,
                 )

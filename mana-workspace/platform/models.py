@@ -73,6 +73,8 @@ class Guidance(BaseModel):
 
 
 class ChatTurn(BaseModel):
+    share_history_with: Optional[str] = Field(None, max_length=256)
+    max_tokens: int = Field(512, ge=1, le=8192)
     workspace_tools: bool = False
     reasoning_effort: Optional[str] = None
     id: UUID

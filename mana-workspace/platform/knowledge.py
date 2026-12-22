@@ -121,6 +121,8 @@ def signature(profile):
     config = dict(profile)
     if profile["provider"] == "local":
         root = Path(profile["model"])
+        if not all((root / name).is_file() for name in ("onnx/model_quantized.onnx", "tokenizer.json")):
+            raise ValueError("Install the knowledge model in Workspace setup before using local search.")
         config.pop("model")
         config["weights"] = [
             weight_digest(str(p), p.stat().st_size, p.stat().st_mtime_ns)

@@ -60,10 +60,13 @@ def build(cfg, root, *, directory_lock_held=False, local_access=False, sharing=N
     store = Store(root)
     personal = PersonalContext(store)
     from .external_model import Connection, ConnectionSettings, complete as api_complete
+    from .provider_catalog import PRESETS
     connections = {tenant:Connection(root/"model-connections"/tenant) for tenant in cfg["tenants"]} if cfg.get("personal") else {}
 
     def connection_for(p, model):
         connection = connections.get(p["tenant"])
+        if connection and p.get("scheduled") and model and model == p.get("model"):
+            return connection.scheduled(model)
         return connection.resolve(model) if connection else None
 
     live_turns = LiveTurns()
@@ -225,6 +228,7 @@ def build(cfg, root, *, directory_lock_held=False, local_access=False, sharing=N
 
             effort_options(body.reasoning_effort, remote_efforts(external))
             provider = external["provider"]
+            check_capacity(payload, external)
             payload["model"] = external["model"]
             headers = (
                 {"Authorization": "Bearer " + os.environ[external["key_env"]]}
@@ -310,14 +314,14 @@ def build(cfg, root, *, directory_lock_held=False, local_access=False, sharing=N
         context = personal.context(p, body.task)
         if context:
             history = chat_tools.recent_history([*history, dict(role="user",content=context)])
-        result = upstream(
-            p,
-            "POST",
-            "/api/agent/sessions",
-            {**body.model_dump(include={"task","model","reasoning_effort"}, exclude_none=True),
+        request_body = {**body.model_dump(include={"task","model","reasoning_effort"}, exclude_none=True),
              **agent_permissions(p,body.permission,body.allow_exec), "knowledge_scope": scope,
-             **({"chat_history":history} if history else {})},
-        )
+             **({"chat_history":history} if history else {})}
+        if connection and p.get("scheduled"):
+            result = tenants[p["tenant"]]["service"].submit(
+                request_body, scheduled_resolver=connections[p["tenant"]].scheduled)
+        else:
+            result = upstream(p, "POST", "/api/agent/sessions", request_body)
         record = dict(
                 id=result["id"],
                 title=result.get("title") or body.task[:80],
@@ -617,6 +621,8 @@ def build(cfg, root, *, directory_lock_held=False, local_access=False, sharing=N
     def me(request: Request, p=Depends(who)):
         lan = getattr(request.state, "mana_lan", False)
         return dict(p, agent_permission=permission_for(p), message_delivery=message_delivery(p), embedding_profiles=list(profiles),
+                    can_setup=bool(not lan and p["admin"] and cfg.get("personal") and tenants[p["tenant"]].get("service")
+                                   and tenants[p["tenant"]].get("local_model_folders")),
                     login_required=lan or not local_access, can_manage_access=bool(sharing and p["admin"] and not lan))
 
     @app.get("/api/knowledge")
@@ -744,6 +750,23 @@ def build(cfg, root, *, directory_lock_held=False, local_access=False, sharing=N
             record = store.get(*owner)
         return record
 
+    def check_history(record, model, external, consent):
+        turns = record.get("turns", [])
+        if external and turns and turns[-1].get("model") != model and consent != model:
+            raise HTTPException(409, "Confirm sharing this chat history with the selected API model.")
+
+    def check_capacity(payload, remote):
+        # Estimate after retrieval and tool injection, before sending any content.
+        limit = remote.get("context")
+        if not limit:
+            return
+        parts = [m.get("content") or "" for m in payload["messages"]]
+        if payload.get("tools"):
+            parts.append(json.dumps(payload["tools"], ensure_ascii=False))
+        size = sum(len(str(x).encode("utf8")) + 12 for x in parts)
+        if (size + 3) // 4 + payload["max_tokens"] > limit:
+            raise HTTPException(422, "Estimated context exceeds the model budget. Compact the chat or reduce the output limit.")
+
     @app.post("/api/chats/{key}/compact")
     def compact_chat(key: uuid.UUID, body: dict, p=Depends(who)):
         owner = (p["tenant"], "chat:" + p["user"], str(key))
@@ -761,6 +784,7 @@ def build(cfg, root, *, directory_lock_held=False, local_access=False, sharing=N
             return chat(p, Chat(model=model,messages=messages,max_tokens=tokens,app="context-summary"),retrieve=False)
         with live_turns.open(owner, uuid.uuid4()):
             record=store.get(*owner)
+            check_history(record, model, remote is not None, body.get("share_history_with"))
             checkpoint=summarize_history(record,capacity,complete)
             with store.db() as db:
                 db.execute("BEGIN IMMEDIATE")
@@ -815,13 +839,15 @@ def build(cfg, root, *, directory_lock_held=False, local_access=False, sharing=N
             return record
         messages = working_messages(record)
         messages.append(dict(role="user", content=body.content))
-        outgoing = Chat(messages=messages, model=body.model, reasoning_effort=body.reasoning_effort, app=record["app"], conversation=record["conversation"])
+        outgoing = Chat(messages=messages, max_tokens=body.max_tokens, model=body.model, reasoning_effort=body.reasoning_effort, app=record["app"], conversation=record["conversation"])
 
-        def finish(answer, hits, guidance=(), usage=None, job=None, db=None, stopped=False):
-            if not job and not stopped:
+        def finish(answer, hits, guidance=(), usage=None, job=None, db=None, stopped=False, reason=None):
+            if not job and not stopped and reason != "length":
                 request=guided_text(body.content,guidance)
                 answer=dict(answer,content=exact_output.render(request,answer.get("content"),exact_output.identifier_format(request)))
             turn = dict(id=str(body.id), model=body.model, user=body.content, answer=answer, sources=hits)
+            if reason == "length":
+                turn["finish_reason"] = reason
             if stopped:
                 turn["stopped"] = True
             if job:
@@ -847,6 +873,7 @@ def build(cfg, root, *, directory_lock_held=False, local_access=False, sharing=N
 
         configured = connection_for(p,body.model)
         local_model = not configured and body.model not in tenants[p["tenant"]].get("chat_models", {})
+        check_history(record, body.model, not local_model, body.share_history_with)
         routes = []
         if body.workspace_tools and local_model:
             state = upstream(p,"GET","/api/status")
@@ -870,6 +897,7 @@ def build(cfg, root, *, directory_lock_held=False, local_access=False, sharing=N
                 return None,hits
             if routes:
                 chat_tools.prepare_request(payload,routes)
+            check_capacity(payload, configured)
             return payload,hits
 
         def remote_result(draft,hits,result):
@@ -884,7 +912,7 @@ def build(cfg, root, *, directory_lock_held=False, local_access=False, sharing=N
             if not go and not isinstance(answer.get("content"),str):
                 raise ValueError("API endpoint returned no text.")
 
-            return {"answer":dict(role="assistant",content=answer.get("content") or ""), "hits":hits,"usage":usage,"handoff":go}
+            return {"answer":dict(role="assistant",content=answer.get("content") or ""), "hits":hits,"usage":usage,"handoff":go,"reason":result["choices"][0].get("finish_reason")}
 
         def handoff(hits, applied, usage):
             task = guided_text(body.content, applied)
@@ -928,7 +956,7 @@ def build(cfg, root, *, directory_lock_held=False, local_access=False, sharing=N
                     if payload is None:
                         return handoff(hits,(),None)
                     packet=remote_result(outgoing,hits,api_complete(configured,payload))
-                    return handoff(packet["hits"],(),packet.get("usage")) if packet.get("handoff") else finish(packet["answer"],packet["hits"],usage=packet.get("usage"))
+                    return handoff(packet["hits"],(),packet.get("usage")) if packet.get("handoff") else finish(packet["answer"],packet["hits"],usage=packet.get("usage"),reason=packet.get("reason"))
                 if routes:
                     payload,hits=chat_payload(p,outgoing)
                     if chat_tools.requests_navigation(body.content, routes):
@@ -942,9 +970,9 @@ def build(cfg, root, *, directory_lock_held=False, local_access=False, sharing=N
                     answer=result["choices"][0]["message"]
                     if chat_tools.needs_tools(answer.get("tool_calls"), routes):
                         return handoff(hits,(),result["usage"])
-                    return finish(answer,hits,usage=result["usage"])
+                    return finish(answer,hits,usage=result["usage"],reason=result["choices"][0].get("finish_reason"))
                 result = chat(p, outgoing)
-                return finish(result["choices"][0]["message"], result["sources"], usage=result.get("usage"))
+                return finish(result["choices"][0]["message"], result["sources"], usage=result.get("usage"), reason=result["choices"][0].get("finish_reason"))
 
         async def generate(draft):
             packet=read_window_route(draft.messages[-1]['content'])
@@ -955,12 +983,16 @@ def build(cfg, root, *, directory_lock_held=False, local_access=False, sharing=N
                 return
             if configured:
                 yield {"stage":"waiting_for_model"}
-                from .external_model import async_complete
+                from .external_model import stream_completion
                 payload,hits=await run_in_threadpool(remote_input,draft)
                 if payload is None:
                     yield {"answer":{}, "hits":hits, "usage":None, "handoff":True}
                 else:
-                    yield remote_result(draft,hits,await async_complete(configured,payload))
+                    async for part in stream_completion(configured,payload):
+                        if "result" in part:
+                            yield remote_result(draft,hits,part["result"])
+                        else:
+                            yield part
                 return
             if not local_model:
                 yield {"stage":"waiting_for_model"}
@@ -968,10 +1000,11 @@ def build(cfg, root, *, directory_lock_held=False, local_access=False, sharing=N
                 provider=tenants[p["tenant"]]["chat_models"][body.model]
                 effort_options(draft.reasoning_effort,remote_efforts(provider))
                 payload,hits=await run_in_threadpool(chat_payload,p,draft)
+                check_capacity(payload, provider)
                 connection=dict(provider,api_key=os.environ[provider["key_env"]] if provider.get("key_env") else "")
                 result=await async_complete(connection,payload,personal=False)
                 store.charge(p,draft.app,provider["provider"],result["model"],result["usage"],cfg.get("prices",{}))
-                yield {"answer":result["choices"][0]["message"],"hits":hits,"usage":result["usage"]}
+                yield {"answer":result["choices"][0]["message"],"hits":hits,"usage":result["usage"],"reason":result["choices"][0].get("finish_reason")}
                 return
             yield {"stage":"preparing_context"}
             payload, hits = await run_in_threadpool(chat_payload, p, draft)
@@ -1024,7 +1057,7 @@ def build(cfg, root, *, directory_lock_held=False, local_access=False, sharing=N
             if not done or final_chunk is None:
                 raise HTTPException(503, "The reply ended before completion.")
             store.charge(p, draft.app, "mana", final_chunk["model"], final_chunk["usage"], cfg.get("prices", {}))
-            yield {"answer": answer, "hits": hits, "usage":final_chunk["usage"], "handoff":chat_tools.needs_tools(calls,routes)}
+            yield {"answer": answer, "hits": hits, "usage":final_chunk["usage"], "reason":final_chunk["choices"][0].get("finish_reason"), "handoff":chat_tools.needs_tools(calls,routes)}
 
         async def events():
             def event(data):
@@ -1048,7 +1081,7 @@ def build(cfg, root, *, directory_lock_held=False, local_access=False, sharing=N
                                 if current and "answer" in packet:
                                     notes.sealed = True
                                     if not packet.get("handoff"):
-                                        result = finish(packet["answer"], packet["hits"], applied, packet.get("usage"))
+                                        result = finish(packet["answer"], packet["hits"], applied, packet.get("usage"),reason=packet.get("reason"))
                             if current and "answer" in packet:
                                 if packet.get("handoff"):
                                     result = await run_in_threadpool(handoff,packet["hits"],applied,packet["usage"])
@@ -1083,7 +1116,7 @@ def build(cfg, root, *, directory_lock_held=False, local_access=False, sharing=N
         saved={s["id"]:s for s in store.list(p["tenant"],"model-context")}
         for model in inventory["data"]:
             model["context_ceiling"]=context_ceiling(model)
-            pref=saved.get(model["id"],{})
+            pref=saved.get(model["id"],saved.get(model.get("legacy_id"),{}))
             model["preferred_context"]=min(pref.get("tokens",8192),model["context_ceiling"])
             model["auto_context"]=pref.get("automatic",False)
             model["minimum_context"]=min(pref.get("minimum",4096),model["preferred_context"])
@@ -1093,6 +1126,7 @@ def build(cfg, root, *, directory_lock_held=False, local_access=False, sharing=N
         return dict(
             inventory,
             api_connection=link if p.get("admin") else {},
+            api_presets=PRESETS if p.get("admin") and link else {},
             api_agent_available=bool(link and tenants[p["tenant"]].get("service")),
             external=list(tenants[p["tenant"]].get("chat_models", {})),
             external_contexts={k:m.get("context") for k,m in tenants[p["tenant"]].get("chat_models", {}).items()},
@@ -1107,15 +1141,48 @@ def build(cfg, root, *, directory_lock_held=False, local_access=False, sharing=N
         return connections[p["tenant"]].save(body)
 
     @app.delete("/api/settings/model-connection")
-    def clear_connection(p=Depends(admin)):
+    def clear_connection(profile: Optional[str]=None,p=Depends(admin)):
         if p["tenant"] not in connections:
             raise HTTPException(403,"Personal workspace required.")
-        return connections[p["tenant"]].forget()
+        return connections[p["tenant"]].forget(profile)
+
+    @app.post("/api/settings/model-connection/select/{profile}")
+    def select_connection(profile: str,p=Depends(admin)):
+        if p["tenant"] not in connections:
+            raise HTTPException(403,"Personal workspace required.")
+        return connections[p["tenant"]].select(profile)
+
+    @app.post("/api/settings/model-connection/{action}")
+    def inspect_connection(action: Literal["models","test","capabilities"],body: ConnectionSettings,p=Depends(admin)):
+        if p["tenant"] not in connections:
+            raise HTTPException(403,"Personal workspace required.")
+        return connections[p["tenant"]].inspect(body,action)
 
     def personal_model_admin(p=Depends(admin)):
         if not cfg.get("personal") or not tenants[p["tenant"]].get("local_model_folders"):
             raise HTTPException(403, "Local personal workspace required")
         return p
+
+    from .workspace_setup import Setup
+    onboarding = Setup()
+
+    def setup_owner(request: Request, p=Depends(personal_model_admin)):
+        service = tenants[p["tenant"]].get("service")
+        if getattr(request.state, "mana_lan", False) or not service:
+            raise HTTPException(403, "Local personal workspace required")
+        return service.manager
+
+    @app.get("/api/setup")
+    def setup_status(refresh: bool = False, manager=Depends(setup_owner)):
+        return onboarding.status(manager, refresh)
+
+    @app.post("/api/setup/{component}", status_code=202)
+    def install_component(component: Literal["embeddings","browser","ocr","vision"],
+                          manager=Depends(setup_owner)):
+        with manager.lock:
+            if manager.agent_owner or manager.installation["state"] == "running":
+                raise ValueError("Wait for the current task to finish.")
+            return onboarding.start(component)
 
     @app.get("/api/library")
     def library(p=Depends(personal_model_admin)):
@@ -1136,7 +1203,7 @@ def build(cfg, root, *, directory_lock_held=False, local_access=False, sharing=N
         return upstream(p,"POST","/api/library/dependencies",body)
 
     @app.post("/api/library/{action}")
-    def library_action(action: Literal["download","cancel-queued","delete-preview","delete","prepare-preview","prepare","auxiliary"], body: dict, p=Depends(personal_model_admin)):
+    def library_action(action: Literal["download","storage","clean","verify","retry","cancel-queued","pause","resume","cancel","delete-preview","delete","prepare-preview","prepare","auxiliary"], body: dict, p=Depends(personal_model_admin)):
         return upstream(p,"POST","/api/library/"+action,body)
 
     @app.post("/api/models/refresh")
@@ -1249,7 +1316,13 @@ def build(cfg, root, *, directory_lock_held=False, local_access=False, sharing=N
     def load(body: dict, p=Depends(admin)):
         if isinstance(body.get("settings",{}),dict) and body.get("id"):
             try: saved=store.get(p["tenant"],"model-context",body["id"])
-            except KeyError: saved={}
+            except KeyError:
+                saved={}
+                if store.list(p["tenant"],"model-context"):
+                    entry=next((m for m in upstream(p,"GET","/api/models")["data"] if m["id"]==body["id"]),{})
+                    if entry.get("legacy_id"):
+                        try: saved=store.get(p["tenant"],"model-context",entry["legacy_id"])
+                        except KeyError: pass
             if saved:
                 settings=dict(body.get("settings",{}))
                 body=dict(body,settings=settings)

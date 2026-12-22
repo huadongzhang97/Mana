@@ -1,4 +1,4 @@
-"""Create a standalone project-local CPU tools environment, without system site-packages."""
+"""Create a standalone per-user CPU tools environment, without system site-packages."""
 import sys as _mana_sys
 from pathlib import Path as _MANAPath
 _mana_assets = _MANAPath(__file__).resolve().parents[1]
@@ -31,6 +31,10 @@ def main():
     run('-c','import torch,transformers,rapidocr_onnxruntime,onnxruntime,pypdfium2,playwright;assert not torch.cuda.is_available();print("Independent CPU tool environment ready")')
     run('-m','pip','freeze','--all')
     (env/'mana-ready.json').write_text(json.dumps(dict(python=str(python),system_site_packages=False)),encoding='utf-8')
-    if not a.skip_models:run(str(project_path('scripts/setup_agent_models.py')))
-    if not a.skip_models and not a.skip_image_model:run(str(project_path('scripts/setup_agent_image_model.py')))
+    if not a.skip_models:subprocess.run([sys.executable,str(project_path('scripts/setup_agent_models.py'))],check=True)
+    if not a.skip_models and not a.skip_image_model:
+        from mana.layout import SOURCE_ROOT
+        from mana_engine.layout import SOURCE_ROOT as ENGINE_ROOT
+        run('-c', 'import sys,runpy;sys.path.extend([sys.argv[1],sys.argv[2]]);runpy.run_path(sys.argv[3],run_name="__main__")',
+            str(SOURCE_ROOT),str(ENGINE_ROOT),str(project_path('scripts/setup_agent_image_model.py')))
 if __name__=='__main__':main()

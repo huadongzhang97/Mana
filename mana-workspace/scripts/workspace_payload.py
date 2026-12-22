@@ -37,6 +37,7 @@ def add_payload(command, checkout, runtime, scratch, cuda, embeddings):
     for filename in ("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"):
         data(checkout / filename, "mana/_assets")
         data(mana_engine_root / filename, "mana_engine/_assets")
+    data(checkout / "OFL-Mana-UI-SC.txt", "mana/_assets")
     if embeddings:
         data(
             embeddings / "onnx/model_quantized.onnx",

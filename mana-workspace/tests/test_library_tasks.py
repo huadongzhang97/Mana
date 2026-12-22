@@ -87,6 +87,90 @@ class LocalTasks(unittest.TestCase):
             self.assertTrue(row["speculative"])
             self.assertEqual(self.library.remove(row["id"])["files"], [str(Path(nested.name)/"weights.gguf")])
 
+    def test_storage_guards_and_case_sensitive_ids(self):
+        self.current=self.agent_owner=None
+        other=self.root/self.folder.name.lower()
+        if not other.exists():
+            other.mkdir()
+            (other/"weights.gguf").write_bytes(b"fixture")
+            models=self.refresh()
+            self.assertEqual(len(models),2)
+            self.assertNotEqual(models[0]["id"],models[1]["id"])
+        (self.folder/"another.safetensors").write_bytes(b"unrelated")
+        with self.assertRaisesRegex(ValueError,"mixed"):
+            self.library.remove(self.model["id"])
+        folder=self.root/"qwen-mixed"
+        folder.mkdir()
+        for variant in ("q4","q8"):
+            (folder/(variant+".gguf")).write_bytes(b"single")
+        model=next(m for m in self.refresh() if Path(m["path"])==folder)
+        with self.assertRaisesRegex(ValueError,"mixed"):
+            self.library.remove(model["id"])
+        item=CATALOG[0]
+        stage=self.root/(".mana-download-"+item["id"]+"-"+"a"*40)
+        stage.mkdir()
+        part=stage/"weights.gguf.part"
+        part.write_bytes(b"partial")
+        (stage/"notes.txt").write_text("keep")
+        def preview():
+            return next(x for x in self.library.storage()["items"] if x["folder"]==str(stage))
+        before=preview()
+        part.write_bytes(b"longer partial")
+        with self.assertRaises(ValueError):
+            self.library.storage(before["id"],before["confirmation"])
+        now=preview()
+        self.current=self.model
+        with self.assertRaises(ValueError):
+            self.library.storage(now["id"],now["confirmation"])
+        self.current=None
+        self.library.storage(now["id"],now["confirmation"])
+        self.assertFalse(part.exists())
+        self.assertTrue((stage/"notes.txt").exists())
+
+    def test_managed_prepared_and_draft_cleanup(self):
+        from mana_engine import layout
+        from mana_engine.backends.shared.native_import import receipt_path
+        self.current=self.agent_owner=None
+        with patch.object(layout,"RUNTIME_ROOT",self.root/"local"):
+            folder=self.root/".mana-engine-prepared"/("model-"+self.model["id"])
+            folder.mkdir(parents=True)
+            (folder/"model.gguf").write_bytes(b"prepared")
+            receipt=receipt_path(self.folder)
+            receipt.parent.mkdir(parents=True,exist_ok=True)
+            receipt.write_text(json.dumps(dict(schema=1,source=dict(path=str(self.folder)),
+                output=str(folder),files=[dict(name="model.gguf")])),encoding="utf8")
+            draft=auxiliary.DRAFTS[self.key]
+            target=self.root/".drafts"/self.key/draft[0]
+            target.mkdir(parents=True)
+            file=target/Path(draft[3][0][0]).name
+            file.write_bytes(b"draft")
+            for kind in ("Prepared weights","Auxiliary model"):
+                row=next(x for x in self.library.storage()["items"] if x["kind"]==kind)
+                self.library.storage(row["id"],row["confirmation"])
+            self.assertFalse(receipt.exists())
+            self.assertFalse(folder.exists())
+            self.assertFalse(file.exists())
+            self.assertTrue((self.folder/"0.safetensors").exists())
+            self.assertFalse(self.models[0]["prepared"])
+            self.assertTrue(self.library.preview(self.models[0]["id"])["destinations"])
+
+    def test_verify_original_and_retry(self):
+        path=self.folder/"0.safetensors"
+        receipt=path.with_name(path.name+".verified.json")
+        receipt.write_text(json.dumps({"sha256":hashlib.sha256(path.read_bytes()).hexdigest()}))
+        with patch("threading.Thread.start"):
+            self.library.start_local("verify",self.model["id"],None)
+            self.library._drain()
+            self.assertEqual(self.library.status()["state"],"completed")
+            path.write_bytes(b"changed")
+            self.library.start_local("verify",self.model["id"],None)
+            self.library._drain()
+            self.assertEqual(self.library.status()["state"],"failed")
+            path.write_bytes(b"fixture")
+            self.library.retry(self.library.status()["task_id"])
+            self.library._drain()
+            self.assertEqual(self.library.status()["state"],"completed")
+
     def test_preview_and_prepare(self):
         ident = self.model["id"]
         plan = self.library.preview(ident)
@@ -124,12 +208,13 @@ class LocalTasks(unittest.TestCase):
             self.refresh()
             self.library.start_local("auxiliary",ident,self.roots[0])
             dest=self.root/".drafts"/self.key/"MTP"/"mtp-test.gguf"
-            with patch("urllib.request.urlopen",return_value=Response(b"bad!")):
+            with patch("urllib.request.urlopen",side_effect=lambda *a, **kw: Response(b"bad!")) as fetch:
                 self.library._drain()
             self.assertFalse(dest.exists())
             self.assertIn("SHA256 mismatch",self.library.status()["error"])
             self.assertFalse(self.model["speculative"])
-            (dest.parent.parent/".partial-MTP"/"mtp-test.gguf.part").unlink()
+            self.assertEqual(fetch.call_count,2)
+            self.assertTrue((dest.parent.parent/".partial-MTP"/"mtp-test.gguf.part").exists())
             self.library.start_local("auxiliary",ident,self.roots[0])
             with patch("urllib.request.urlopen",return_value=Response(payload)):
                 self.library._drain()

@@ -1,3 +1,5 @@
+import {workspaceSetup} from "./setup.js";
+import {externalEditor} from "./external-api.js";
 import {createToolPermissions} from "./tool-permissions.js";
 import {personalSettings} from "./personal-settings.js";
 import {workspaceTools} from "./library.js";
@@ -19,16 +21,20 @@ function action(label, fn) {
 }
 async function run(fn) {
   $("status").textContent = "";
-  const previous = document.querySelector("dialog[open] .dialog-error");
-  if (previous) previous.remove();
+  const activeDialog = () => document.activeElement?.closest("dialog[open]") ||
+    document.querySelector("#setup-dialog[open]") || [...document.querySelectorAll("dialog[open]")].at(-1);
+  activeDialog()?.querySelector(".dialog-error")?.remove();
   try {
     return await fn();
   } catch (e) {
     const message = ManaUI.systemMessage(e.message);
-    const modal = [...document.querySelectorAll("dialog[open]")].at(-1);
+    const modal = activeDialog();
     if (modal) {
       const note = el("p", message);
-      note.className = "dialog-error"; note.setAttribute("role","alert"); modal.append(note);
+      note.className = "dialog-error"; note.setAttribute("role","alert");
+      modal.querySelector(".dialog-error")?.remove();
+      const header = modal.querySelector(".dialog-head");
+      if (header) header.after(note); else modal.prepend(note);
     } else $("status").textContent = message;
   }
 }
@@ -106,40 +112,32 @@ function preferredSpeculative(id) {
 function selectedSpeculative(id) {
   return selectedGpuMode(id) === "single" && preferredSpeculative(id);
 }
-function loadLocalModel(id) {
-  return api("/api/models/load", "POST", {id, settings:{gpu_mode:selectedGpuMode(id), speculative:selectedSpeculative(id)}});
+async function loadLocalModel(id) {
+  const result=await api("/api/models/load", "POST", {id, settings:{gpu_mode:selectedGpuMode(id), speculative:selectedSpeculative(id)}});
+  if(activeApiId()) await changeConnection("PUT",{source:"local"});
+  return result;
 }
 let external = new Set(), externalEfforts = {}, externalContexts = {}, runtime = {}, pollTimer;
 let localEntries = new Map();
-let connection = {}, apiAgentAvailable = false;
+let connection = {}, apiAgentAvailable = false, providerPresets = {};
 const activeApiId = () => connection.source === "external" ? connection.id : null;
 function showSource(source) {
   const editing = source === "external";
   $("external-form").hidden = !editing;
   $("model-settings-form").hidden = editing;
 }
+const connectionPath = "/api/settings/model-connection";
+const editor = externalEditor({api,run,connectionPath,changeConnection});
 function showConnection() {
   $("model-source-field").hidden = !connection.source;
   $("model-source").value = connection.source || "local";
   showSource($("model-source").value);
-  $("external-url").value = connection.url || "";
-  $("external-id").value = connection.model || "";
-  $("external-key").value = "";
-  $("external-key").placeholder = connection.has_key ? uiText("Saved key for this endpoint") : "";
-  $("external-tools").checked = !!connection.tools && apiAgentAvailable;
-  $("external-tools").disabled = !apiAgentAvailable;
-  $("external-images").checked = !!connection.image_inputs && $("external-tools").checked;
-  $("external-images").disabled = !$("external-tools").checked;
-  $("external-tools").title = apiAgentAvailable ? "" : uiText("Tool use requires the built-in workspace worker.");
-  $("external-context").value = connection.context || 32768;
-  $("external-forget").hidden = !connection.id;
-  $("external-status").textContent = activeApiId() ? uiText("External model selected") + " · " + connection.model : "";
+  editor.show(connection,providerPresets,apiAgentAvailable);
 }
-const connectionPath = "/api/settings/model-connection";
-async function changeConnection(method, body) {
+async function changeConnection(method, body, suffix="") {
   $("external-fields").disabled = $("model-source").disabled = true;
   try {
-    await api(connectionPath,method,body);
+    await api(connectionPath+suffix,method,body);
     await loadModels();
     showConnection();
   } catch (error) {
@@ -153,22 +151,6 @@ $("model-source").onchange = () => {
   if ($("model-source").value === "local" && activeApiId()) run(() => changeConnection("PUT",{source:"local"}));
   else showSource($("model-source").value);
 };
-$("external-form").onsubmit = e => {
-  e.preventDefault();
-  const key = $("external-key").value;
-  run(() => changeConnection("PUT",{source:"external",url:$("external-url").value.trim(),
-    model:$("external-id").value.trim(),context:$("external-context").valueAsNumber,
-    tools:$("external-tools").checked,image_inputs:$("external-images").checked && $("external-tools").checked,
-    ...(key ? {api_key:key} : {})}));
-};
-$("external-tools").onchange = () => {
-  const images=$("external-images");
-  images.disabled = !$("external-tools").checked;
-  if (images.disabled) images.checked=false;
-};
-on("external-forget", () => {
-  if (confirm(uiText("Remove the saved endpoint and API key?"))) return changeConnection("DELETE");
-});
 function updateEffort(agent) {
   const model = runtime.state === "ready" ? runtime.model : null;
   const id = agent ? model?.id : $("model").value;
@@ -210,6 +192,8 @@ function updateModel() {
   $("model-empty").hidden = !!select.options.length;
   updateModelActions();
   $("setup-model").hidden = !!id && (external.has(id) || live);
+  $("setup-start").hidden = !account?.can_setup || !!id || !!localEntries.size;
+  if (!$("setup-start").hidden) $("setup-model").hidden=true;
 }
 async function updateRuntime() {
   clearTimeout(pollTimer);
@@ -233,12 +217,15 @@ async function loadModels() {
   externalContexts = data.external_contexts || {};
   for (const id of external) opt(select, id, id);
   connection = data.api_connection || {};
+  providerPresets = data.api_presets || {};
+  editor.quick(connection);
   apiAgentAvailable = !!data.api_agent_available;
   const remoteId = activeApiId();
   if (remoteId) {
     opt(select, remoteId, connection.model);
     external.add(remoteId);
     externalContexts[remoteId] = connection.context;
+    externalEfforts[remoteId] = connection.reasoning_efforts || [];
   }
   const preferred = remoteId || (prior && [...select.options].some(o => o.value===prior) ? prior : runtime.model?.id);
   if ([...select.options].some(o => o.value === preferred)) select.value = preferred;
@@ -497,7 +484,7 @@ async function openSettings(focusModel=false) {
   savedLimits=null;
   if (!dialog.open) dialog.showModal();
   run(() => personalOptions.load(account.admin));
-  dialog.scrollTop=0;
+  dialog.querySelector(".settings-body").scrollTop=0;
   if (account.can_manage_access) {
     run(async () => {
       showAccess(await api(accessPath));
@@ -517,13 +504,13 @@ async function openSettings(focusModel=false) {
   }
 }
 on("preferences", () => openSettings());
-function selectTab(name) {
+function selectTab(name,skipLibrary=false) {
   const reopenChat = name === "Chat" && $("chat-view").hidden;
   dismissDrawer();
   for (const s of document.querySelectorAll("[data-name]"))
     s.hidden = s.dataset.name !== name;
   if (reopenChat) chatView.toLatest();
-  platformTools.open(name);
+  platformTools.open(name,skipLibrary);
   if (name === "Knowledge bases" || name === "Workflows") run(updateRuntime);
   if(name === "Workflows") run(() => runList());
   if(name==="Administration") selectAdmin(adminTab);
@@ -540,6 +527,7 @@ let account,
   flowId = "";
 const languageControl = $("ui-language").parentElement;
 const chatView = createChatView({api, run, selectTab, openModels,
+  destination: id => external.has(id) ? (id===activeApiId() ? connection.model+" · "+connection.base_url : id) : null,
   canUseTools: id => (id===activeApiId() && apiAgentAvailable && connection.tools) || (runtime.model?.id===id && runtime.model.capabilities?.agent_tools && !external.has(id)),
   effort, updateEffort, contextLimit: () => runtime.model?.id === $("model").value ? runtime.model?.active_context ?? runtime.model?.settings?.context : externalContexts[$("model").value],
   refreshContext: () => runtime.model?.context_growth ? run(updateRuntime) : undefined,
@@ -572,8 +560,10 @@ $("delivery-default").onchange = () => run(async () => {
     field.disabled = false;
   }
 });
+const setup = workspaceSetup({api, run, openSettings, selectTab, platformTools, showSource});
 async function ready() {
   account = await api("/api/me");
+  setup.enable(account.can_setup);
   showPermission();
   $("delivery-default").value = account.message_delivery || "queue";
   chatView.setDefault($("delivery-default").value);
@@ -856,6 +846,7 @@ function selectFlow(f) {
   $("flows").value = flowId;
   $("flowname").value = f?.name || uiText("New workflow");
   selected = null; draw();
+  canvas.scrollLeft=0;
 }
 async function loadFlows(selectDefault = false) {
   flows = await api("/api/workflows" + listLanguage());
@@ -880,6 +871,7 @@ function add(kind, x = 20 + Math.floor(nodes.length / 3) * 172, y = 20 + (nodes.
   nodes.push(n);
   selected = n;
   draw();
+  $("board").querySelector(".selected").scrollIntoView({block:"nearest",inline:"nearest"});
 }
 for (const kind of ["text", "search", "chat", "agent", "condition"]) {
   const b = action(uiText(kind[0].toUpperCase() + kind.slice(1)), () => add(kind));
@@ -894,35 +886,82 @@ $("board").ondrop = (e) => {
   const k = e.dataTransfer.getData("text/plain");
   if (["text", "search", "chat", "agent", "condition"].includes(k)) {
     const rect = $("board").getBoundingClientRect();
-    add(k, e.clientX - rect.left, e.clientY - rect.top);
+    add(k, Math.round((e.clientX - rect.left) / canvasScale), Math.round(e.clientY - rect.top));
   }
 };
+const canvas=$("board").parentElement;
+let canvasScale=1;
+function updateCanvasNav() {
+  const end=canvas.scrollWidth-canvas.clientWidth;
+  $("canvas-nav").hidden=end<=1;
+  $("canvas-left").disabled=canvas.scrollLeft<=1;
+  $("canvas-right").disabled=canvas.scrollLeft>=end-1;
+}
+canvas.addEventListener("scroll",updateCanvasNav);
+for(const [direction,sign] of [["left",-1],["right",1]]) {
+  $("canvas-"+direction).onclick=()=>canvas.scrollBy({left:sign*Math.max(100,canvas.clientWidth-136)});
+}
+// Fit sparse diagrams by shortening horizontal gaps. Keep saved coordinates,
+// node text size and pointer hit targets independent of the viewport.
+function layoutCanvas() {
+  const board=$("board");
+  const extent=Math.max(0,...nodes.map(n=>n.x));
+  const fit=Math.min(1,(canvas.clientWidth-146)/Math.max(1,extent));
+  canvasScale=fit>=.5 && fit<1 && !nodes.some((n,i)=>nodes.some((m,j)=>
+    i<j && Math.abs(n.y-m.y)<54 && Math.abs(n.x-m.x)*fit<144)) ? fit : 1;
+  board.style.minWidth=nodes.length ? Math.round(extent*canvasScale+146)+"px" : "0";
+  board.querySelectorAll(".step").forEach((b,i)=>b.style.left=nodes[i].x*canvasScale+"px");
+  edges();
+  updateCanvasNav();
+}
+new ResizeObserver(layoutCanvas).observe(canvas);
 function draw() {
   const board = $("board"),
     svg = $("edges");
   flowActions();
-  board.style.minWidth = Math.max(0, ...nodes.map(n => n.x + 158)) + "px";
   board.style.minHeight = Math.max(195, ...nodes.map(n => n.y + 56)) + "px";
-  board.querySelectorAll("button").forEach((e) => e.remove());
-  function edges() {
-    const ns = "http://www.w3.org/2000/svg";
-    svg.replaceChildren();
-    const marker = document.createElementNS(ns,"marker"), arrow = document.createElementNS(ns,"path");
-    marker.id="flow-arrow";
-    for (const [attr,value] of Object.entries({viewBox:"0 0 8 8",refX:7,refY:4,markerWidth:6,markerHeight:6,orient:"auto"})) marker.setAttribute(attr,value);
-    arrow.setAttribute("d","M0 0L8 4L0 8z"); arrow.setAttribute("fill","var(--accent)");
-    marker.append(arrow);svg.append(marker);
-    for (const n of nodes) for (const key of n.after) {
-      const src=nodes.find(v=>v.id===key); if (!src) continue;
-      const dx=n.x-src.x,dy=n.y-src.y, scale=Math.max(Math.abs(dx)/68,Math.abs(dy)/23);
-      if(scale<=2)continue;
-      const line=document.createElementNS(ns,"line");
-      for(const [k,v] of Object.entries({x1:src.x+68+dx/scale,y1:src.y+23+dy/scale,
-        x2:n.x+68-dx/scale,y2:n.y+23-dy/scale,stroke:"var(--accent)","stroke-width":1.6,"marker-end":"url(#flow-arrow)"}))line.setAttribute(k,v);
-      svg.append(line);
-    }
+  board.replaceChildren(svg);
+  if (!nodes.length) {
+    const hint=el("p",uiText("Add a step to get started."));
+    hint.className="canvas-empty";
+    board.append(hint);
   }
-  edges();
+  drawNodes(board);
+  layoutCanvas();
+}
+function edges() {
+  const svg=$("edges");
+  const ns = "http://www.w3.org/2000/svg";
+  svg.replaceChildren();
+  const marker = document.createElementNS(ns,"marker"), arrow = document.createElementNS(ns,"path");
+  marker.id="flow-arrow";
+  for (const [attr,value] of Object.entries({viewBox:"0 0 8 8",refX:7,refY:4,markerWidth:6,markerHeight:6,orient:"auto"})) marker.setAttribute(attr,value);
+  arrow.setAttribute("d","M0 0L8 4L0 8z"); arrow.setAttribute("fill","var(--accent)");
+  marker.append(arrow);svg.append(marker);
+  const byId=new Map(nodes.map(node=>[node.id,node]));
+  for (const n of nodes) for (const key of n.after) {
+    const src=byId.get(key);
+    if (!src) continue;
+    const x=src.x*canvasScale, y=src.y;
+    const dx=n.x*canvasScale-x, dy=n.y-y;
+    const scale=Math.max(Math.abs(dx)/68,Math.abs(dy)/23);
+    if(scale<=2) continue;
+    // A direct dependency can skip a middle step. Detour around that
+    // step when the left and bottom legs of the route are both clear.
+    let path=`M${x+68+dx/scale} ${y+23+dy/scale} L${x+dx+68-dx/scale} ${n.y+23-dy/scale}`;
+    if (dx>60 && dy>100 && nodes.some(m=>m.y>y && m.y<n.y &&
+        Math.abs((m.x-src.x)*canvasScale-dx*(m.y-y)/dy)<68)) {
+      const left=x+24, bottom=n.y+23;
+      const blocked=nodes.some(m=>m!==src && m!==n && m.y<bottom+6 && m.y+52>y+46 &&
+        m.x*canvasScale+142>left && m.x*canvasScale<(m.y+52>bottom?x+dx:left)+6);
+      if(!blocked) path=`M${left} ${y+46} V${bottom-10} q0 10 10 10 H${x+dx-3}`;
+    }
+    const line=document.createElementNS(ns,"path");
+    for(const [k,v] of Object.entries({d:path,fill:"none",stroke:"var(--accent)","stroke-width":1.6,"marker-end":"url(#flow-arrow)"})) line.setAttribute(k,v);
+    svg.append(line);
+  }
+}
+function drawNodes(board) {
   for (const n of nodes) {
     const b = el("button");
     b.setAttribute("aria-pressed", String(n === selected));
@@ -942,17 +981,17 @@ function draw() {
       b.onpointermove = (m) => {
         n.x = Math.max(
           0,
-          Math.min(board.clientWidth - b.offsetWidth, ox + m.clientX - startX),
+          Math.floor(Math.min((board.clientWidth - b.offsetWidth)/canvasScale, ox + (m.clientX - startX)/canvasScale)),
         );
         n.y = Math.max(
           0,
           Math.min(board.clientHeight - b.offsetHeight, oy + m.clientY - startY),
         );
-        b.style.left = n.x + "px";
+        b.style.left = n.x*canvasScale + "px";
         b.style.top = n.y + "px";
         edges();
       };
-      b.onpointerup = () => {
+      b.onpointercancel = b.onpointerup = () => {
         b.onpointermove = null;
         draw();
       };
@@ -1094,7 +1133,15 @@ async function runList(focusId) {
   const jobs=$("jobs");jobs.replaceChildren();
   for (const s of schedules) {
     const row=el("div");row.className="schedule-item";
-    row.append(el("span",(flows.find(f=>f.id===s.workflow)?.name || s.workflow)+" · "+s.interval+" s"),
+    const profile=(connection.profiles||[]).find(c=>c.id===s.model);
+    const model=!s.model ? uiText("Local model") : profile ? profile.model+" · "+profile.provider : uiText("Connection missing");
+    const last=runs.filter(r=>r.schedule===s.id).sort((a,b)=>b.created-a.created)[0];
+    const info=el("div");
+    info.append(el("strong",(flows.find(f=>f.id===s.workflow)?.name || s.workflow)+" · "+s.interval+" s"),
+      el("div",model),el("small",uiText("Next run")+" "+new Date(s.due*1000).toLocaleString()+" · "+
+        uiText("Last run")+" "+(last ? uiText(last.status) : "—")));
+    if(s.model && !profile)info.classList.add("error");
+    row.append(info,
       action(uiText("Cancel schedule"),async()=>{await api("/api/schedules/"+s.id,"DELETE");await runList();}));
     jobs.append(row);
   }

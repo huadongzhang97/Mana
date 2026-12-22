@@ -2,6 +2,7 @@
   "extensions": {
     "desktop": true,
     "vision": "auto",
+    "ocr": "auto",
     "browser": {"allow_public": true, "origins": [], "visible": true}
   }
 }

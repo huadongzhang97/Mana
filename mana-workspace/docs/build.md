@@ -24,7 +24,7 @@ using the commands below.
 From `mana-workspace/`, install both packages in one transaction.
 
 ```sh
-python -m pip install ../mana-engine ".[platform,agent]"
+python -m pip install ../mana-engine .
 mana platform --help
 mana platform
 ```
@@ -32,7 +32,7 @@ mana platform
 A wheel installation needs no Mana Engine checkout. Put both wheels in a directory and run
 
 ```sh
-python -m pip install ./mana_engine-0.1.0-py3-none-any.whl "./mana_workspace-0.1.0-py3-none-any.whl[platform,agent]"
+python -m pip install ./mana_engine-0.1.0-py3-none-any.whl ./mana_workspace-0.1.0-py3-none-any.whl
 ```
 
 For an offline install, also supply wheels for the third-party dependencies and add
@@ -88,7 +88,7 @@ The personal model library exposes the same setup for recognized model IDs. Inst
 ## Building a workspace executable
 
 Run `python scripts/build_workspace_binary.py --help` in a build environment with
-Mana, Mana Engine, the platform and agent extras, and PyInstaller. The builder obtains
+Mana Workspace, Mana Engine and PyInstaller. The builder obtains
 native code, build scripts, model configurations and third-party notices from
 the installed Mana Engine distribution. Pass `--runtime-root` pointing to the Mana Engine
 runtime with the verified native builds to bundle those workers.

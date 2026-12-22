@@ -31,6 +31,8 @@ jobs:
       - run: python -m unittest discover -s tests -p "test_dependencies.py" -v
       - run: python -m unittest discover -s tests -p "test_engine_integration.py" -v
       - run: python -m unittest discover -s tests -p "test_model_service.py" -v
+      - run: python -m unittest discover -s tests -p "test_workspace_setup.py" -v
+      - run: python -m unittest discover -s tests -p "test_personal_providers.py" -v
       - run: python -m unittest discover -s tests -p "test_worker_cuda_failure.py" -v
       - run: python -m build ../mana-engine --outdir dist
       - run: python -m build

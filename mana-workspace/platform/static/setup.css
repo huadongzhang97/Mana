@@ -1,0 +1,25 @@
+#setup-dialog {width:min(36rem,94vw);max-height:90dvh;padding:0;overflow:auto;border:1px solid var(--line);border-radius:18px}
+#setup-dialog .dialog-head {margin:0;background:white;padding:1rem 1.25rem;border-bottom:1px solid var(--line)}
+.setup-body {padding:0 1.25rem .4rem}
+.setup-body section {padding:1rem 0}
+.setup-body section+section,.setup-item+.setup-item {border-top:1px solid var(--line)}
+.setup-title,.setup-item,.setup-actions {display:flex;align-items:center;justify-content:space-between;gap:.65rem}
+.setup-actions {justify-content:flex-start;flex-wrap:wrap}
+.setup-body h3 {font-size:1rem;margin:0}
+.setup-body p,.setup-item small {font-size:.83rem;color:var(--secondary);line-height:1.5;margin:.5rem 0 0}
+.setup-body p:empty {display:none}
+.setup-body button {font-size:.82rem;flex-shrink:0}
+.setup-body progress {width:100%}
+.setup-item {padding:.7rem 0;font-size:.9rem}
+.setup-item small {display:block;margin:0}
+#setup-choice {margin-bottom:.7rem}
+#setup-status:not(:empty) {background:var(--side);padding:.65rem .8rem;border-radius:8px}
+#setup-status[data-state="failed"] {background:var(--error-surface);color:var(--danger)}
+#setup-dialog[aria-busy="true"] #setup-refresh {cursor:progress}
+#setup-checks {white-space:pre-wrap}
+#setup-start {justify-self:center;margin:.35rem auto;color:var(--accent);font-size:.85rem}
+#setup-settings {margin-bottom:.6rem}
+@media(max-width:480px){.setup-body{padding:0 .9rem}.setup-body button{padding:.5rem}.setup-item{gap:.4rem}}
+
+#setup-start:not([hidden]) {display:block}
+.has-thread #setup-start:not([hidden]) {display:none}

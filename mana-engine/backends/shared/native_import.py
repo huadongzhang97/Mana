@@ -20,8 +20,21 @@ def source_binding(source):
     return dict(path=str(source),config_sha256=sha256_file(config),index_sha256=sha256_file(index),files=files)
 
 def receipt_path(source):
-    key=hashlib.sha256(str(Path(source).resolve()).casefold().encode()).hexdigest()[:24]
-    return project_path('build/prepared-models/bindings')/(key+'.json')
+    root=project_path('build/prepared-models/bindings')
+    path=str(Path(source).resolve())
+    def binding(value):
+        return root/(hashlib.sha256(value.encode()).hexdigest()[:24]+'.json')
+    previous=binding(path.casefold())
+    if os.name=='nt':
+        return previous
+    current=binding('posix:'+path)
+    if not current.exists() and previous.is_file():
+        try:
+            if json.loads(previous.read_text(encoding='utf8'))['source']['path']==path:
+                return previous
+        except (OSError,KeyError,TypeError,ValueError):
+            pass
+    return current
 
 def resolve_import(source,verify=True):
     receipt=receipt_path(source)

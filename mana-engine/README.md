@@ -54,6 +54,8 @@ On WSL with a checkout under `/mnt/`, use `source ~/.local/share/mana-engine/.ve
 
 **Build options.** The installer creates a virtual environment and builds the selected backend. Omit `--model qwen4` to build all applicable backends, which may download several GB. Use `--dry-run` to preview, `--no-build` to defer native builds, or `--venv PATH` to choose an environment. [Build guide](docs/build.md)
 
+Downloads resume from partial files. A shard with a failed checksum gets one fresh download. Existing final weights are never overwritten on a failed verification.
+
 ## Choose a model
 
 Use the same options with `mana-engine setup` and `mana-engine doctor`. For example, run `mana-engine setup --model glm --format gguf` followed by `mana-engine doctor --model glm --format gguf`. The [model guide](docs/models.md) covers other weight formats.

@@ -83,6 +83,7 @@ class IntegrationTests(unittest.TestCase):
             root = Path(tmp)
             stage_packages(root)
             for filename in ("mana/agent/processes.py", "mana/platform/static/icon.png",
+                             "mana/platform/static/mana-ui-sc.woff",
                              "mana/serving/library.py", "mana/evaluation/worker.py",
                              "mana_engine/core/report.py", "mana_engine/data/brand.css"):
                 self.assertTrue((root / filename).is_file(), filename)

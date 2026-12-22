@@ -3,7 +3,7 @@
   --rail:244px; --accent:#1755cc; --accent-hover:#1045ad;
   --text:#142c44; --secondary:#3c5671; --muted:#526b80;
   --line:#d3dfeb; --side:#f1f6fc; --active:#e0ecfc;
-  --canvas:#f6f9fc; --mono:"Cascadia Mono","SFMono-Regular",Consolas,monospace;
+  --canvas:#f6f9fc; --mono:"Cascadia Mono","SFMono-Regular",Consolas,"Mana UI SC",monospace;
   --lift:0 2px 4px #1d4d7d06,0 8px 24px #1d4d7d07;
 }
 #main-pane {background:var(--canvas)}
@@ -142,7 +142,13 @@ input.switch:checked::before,.sheet .access-toggle input:checked::before {transf
 .sheet {border:1px solid #c5d7e6;box-shadow:0 22px 80px #163b602d}
 .sheet::backdrop {background:#1a344c59;backdrop-filter:blur(3px)}
 #settings-dialog {width:min(610px,calc(100% - 28px));padding:0;background:var(--canvas)}
-#settings-dialog .dialog-head {position:sticky;z-index:2;top:0;margin:0;border-bottom:1px solid var(--line);padding:14px 22px;background:#f9fcff}
+#settings-dialog .dialog-head {margin:0;border-bottom:1px solid var(--line);padding:14px 22px;background:#f9fcff}
+#settings-dialog[open],#setup-dialog[open] {display:flex;flex-direction:column;overflow:hidden}
+:is(#settings-dialog,#setup-dialog)>:is(.dialog-head,.dialog-actions) {flex:none}
+.settings-body,.setup-body {min-height:0;overflow:auto;overscroll-behavior:contain;scroll-padding-block:16px;overflow-wrap:anywhere}
+.settings-body {grid-auto-rows:max-content;align-content:start}
+dialog .dialog-error {color:var(--danger);background:var(--error-surface);border-radius:8px;padding:10px 14px;overflow-wrap:anywhere;font-size:14px}
+:is(#settings-dialog,#setup-dialog)>.dialog-error {flex:none;max-height:20dvh;overflow:auto;margin:0;border-radius:0}
 .settings-body {padding:18px;display:grid;grid-template-columns:minmax(0,1fr);gap:15px}
 #settings-dialog :is(.settings-group,#access-settings) {margin:0;padding:10px 16px 15px;min-width:0;border:1px solid var(--line);border-radius:11px;background:white}
 .settings-group>legend {float:left;display:flex;align-items:center;gap:8px;width:100%;padding:0 0 10px;margin:2px 0 10px;border-bottom:1px solid #e0eaf3;font-size:14px;font-weight:650;color:var(--text)}

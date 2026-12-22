@@ -77,7 +77,7 @@ export function createId() {
   return [hex.slice(0,8), hex.slice(8,12), hex.slice(12,16), hex.slice(16,20), hex.slice(20)].join("-");
 }
 
-export function createChatView({api, run, selectTab, modelReady, openModels, effort, updateEffort, canUseTools, contextLimit, refreshContext}) {
+export function createChatView({api, run, selectTab, modelReady, openModels, effort, updateEffort, canUseTools, destination, contextLimit, refreshContext}) {
   const prompt = $("prompt");
   const scroller = $("thread-scroll"), jump = $("jump-latest");
   let following = true;
@@ -192,7 +192,30 @@ export function createChatView({api, run, selectTab, modelReady, openModels, eff
     for (const q of questions || []) list.append(node("article",q.question,"message assistant"),userMessage(q.answer));
   }
   const markdown = ManaMarkdown.create(node, button, t, copy);
+  const output=$("reply-limit");
+  const outputKey=id=>"mana.reply-limit."+id;
+  output.onchange=()=>{
+    try {localStorage.setItem(outputKey(output.dataset.model),output.value);} catch {}
+  };
+  async function shareHistory(id, allowNew) {
+    const endpoint=destination(id);
+    if(!endpoint || !thread.turns.length || thread.turns.at(-1).model===id) return "same";
+    const dialog=$("share-history");
+    if(dialog.open)return "cancel";
+    $("share-destination").textContent=endpoint;
+    $("share-new").hidden=!allowNew;
+    dialog.returnValue="cancel";
+    const result=new Promise(resolve=>dialog.addEventListener("close",()=>resolve(dialog.returnValue),{once:true}));
+    dialog.showModal();
+    return result;
+  }
   function updateContext() {
+    const model=$("model").value;
+    if(output.dataset.model!==model) {
+      output.dataset.model=model;
+      try {output.value=localStorage.getItem(outputKey(model)) || "512";} catch {}
+      if(!output.value) output.value="512";
+    }
     const agent=!!active?.agent, note=active?.toolTurn ? active : agentNotes.at(-1), checkpoint=thread.context_summary;
     const recent=thread.turns.at(-1), actual=agent ? note?.usage?.input_tokens : recent?.usage?.total_tokens;
     const limit=agent ? note?.usage?.context_tokens || contextLimit() : contextLimit();
@@ -218,7 +241,9 @@ export function createChatView({api, run, selectTab, modelReady, openModels, eff
         const note=active.toolTurn ? active : agentNotes.at(-1);
         await api("/api/agents/"+active.job+"/compact","POST",{});if(note)note.pending=true;
       } else {
-        const result=await api("/api/chats/"+id+"/compact","POST",{model:$("model").value});
+        const model=$("model").value, choice=await shareHistory(model,false);
+        if(choice==="cancel" || thread.id!==id)return;
+        const result=await api("/api/chats/"+id+"/compact","POST",{model,...(choice==="share"?{share_history_with:model}:{})});
         if(thread.id===id)thread=result;
       }
     } finally {compacting=false;controls();}
@@ -240,6 +265,7 @@ export function createChatView({api, run, selectTab, modelReady, openModels, eff
     $("ui-language").disabled = busy;
     updateEffort(false);
     $("reasoning-effort").disabled = busy;
+    $("chat-connection").disabled = busy || compacting;
     prompt.placeholder = t("Ask anything");
     $("attachment-chip").hidden = !attachment;
     $("attachment-chip").firstElementChild.textContent = attachment?.name || "";
@@ -293,6 +319,20 @@ export function createChatView({api, run, selectTab, modelReady, openModels, eff
       markdown(content,["context_limit","incomplete"].includes(turn.tool_status) ? ManaUI.systemMessage(answer) : answer,turn.answer.reasoning_content);
       reply.append(content);
       if (turn.stopped) reply.append(node("p",t("Reply stopped"),"message waiting"));
+      if(turn.finish_reason==="length") {
+        const notice=node("div",t("Output limit reached"),"reply-cut");
+        if(turn===thread.turns.at(-1) && !busy) {
+          const more=node("button",t("Continue generating"));
+          more.type="button";
+          more.onclick=()=>run(async()=>{
+            if(prompt.value.trim() || attachment || outbox.length)throw Error(t("Send or clear your draft first."));
+            prompt.value=t("Continue from where you stopped, without repeating the previous text.");
+            await submit();
+          });
+          notice.append(more);
+        }
+        reply.append(notice);
+      }
       if (turn.sources?.length) {
         const d = node("details");
         d.append(node("summary",t("Cited passages")),node("pre", JSON.stringify(turn.sources,null,2))); reply.append(d);
@@ -616,6 +656,10 @@ export function createChatView({api, run, selectTab, modelReady, openModels, eff
     // Capture the parent when dispatching, after the preceding turn has committed.
     if (!Object.hasOwn(item, "parent")) item.parent = thread.turns.at(-1)?.id || null;
     if (!modelReady(item.agent, item.model)) { paused = true; updateOutbox(); await openModels(); return; }
+    if(!item.agent && !item.options?.share_history_with && destination(item.model) && thread.turns.length && thread.turns.at(-1).model!==item.model) {
+      if(await shareHistory(item.model,false)!=="share"){paused=true;updateOutbox();return;}
+      item.options={...item.options,share_history_with:item.model};
+    }
     item.failed = false;
     remove(item);
     await execute(item);
@@ -625,12 +669,21 @@ export function createChatView({api, run, selectTab, modelReady, openModels, eff
     if (!text || compacting || active?.stopping) return;
     if (!active && !outbox.length) paused = false;
     if (!active && !modelReady(false)) { await openModels(); return; }
+    const model=$("model").value || null, options={...effort.fields(),max_tokens:Number(output.value)};
+    if(!active && !outbox.length && destination(model) && thread.turns.length && thread.turns.at(-1).model!==model) {
+      const before=thread.id, choice=await shareHistory(model,true);
+      if(choice==="cancel" || thread.id!==before || model!==$("model").value)return;
+      if(choice==="new") {
+        const file=attachment;
+        prompt.value="";attachment=null;start();prompt.value=text;attachment=file;
+      } else options.share_history_with=model;
+    }
     const content = text + (attachment ? "\n\n" + t("File: ") + attachment.name + "\n\n" + attachment.text : "");
     const kind = active ? delivery.value : "queue";
     if (outbox.length >= 32) throw Error(t("The message queue is full."));
     if (kind === "steer" && active?.agent && content.length > 8000) throw Error(t("Instructions must contain 1 to 8000 characters."));
     outbox.push({id:createId(), text, content, agent:false, kind, target:active?.id,
-      model:$("model").value || null, options:effort.fields(),
+      model, options,
       app:$("appname").value.trim() || "studio", conversation:$("conversation").value.trim() || thread.id});
     prompt.value = ""; attachment = null; delivery.value = defaultMode;
     updateOutbox();
