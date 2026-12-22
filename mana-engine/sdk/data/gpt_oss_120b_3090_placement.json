@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "model_metadata_sha256": "5ce1c6205a5f6b06414f7197282bd73c0c6d15d5fbcc81fe96b8aaf0cbaf2f5d",
+  "controller_options": {
+    "window_tokens": 128,
+    "prediction_horizon_tokens": 128,
+    "min_observed_tokens": 64,
+    "min_uses": 4,
+    "confidence_discount": 1.0,
+    "migration_margin": 1.5,
+    "copy_bytes_per_second": 8589934592,
+    "copy_fixed_seconds": 5e-05,
+    "boundary_seconds": 0.015,
+    "cpu_critical_fraction": 0.5,
+    "cpu_seconds_per_expert": 0.0006394416741765313,
+    "gpu_seconds_per_expert": 0.0001
+  },
+  "calibration_sha256": "e2890ff5ab0774981badef59b51b81d80abbcfe4449a7e26949da731f436536c",
+  "hardware_scope": "Local RTX3090 with16 native CPU workers; explicit opt-in, not a universal hardware profile.",
+  "calibration_scope": "Endpoint (L4-L0)/4 from explicit measured-body approximation. Synthetic constructor CPU=.0001+credit/.5 encodes that credit; it is NOT a measured single-expert CPU time. Copy/boundary initial costs remain declared hypotheses and learn original runtime high/low watermarks."
+}

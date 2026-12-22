@@ -1,0 +1,57 @@
+[
+  {
+    "file": "ggml/src/ggml-backend.cpp",
+    "old": "// Note: porting this file to C++ is a work in progress\n\n",
+    "new": "#include <unordered_set>\n// Note: porting this file to C++ is a work in progress\n\n"
+  },
+  {
+    "file": "ggml/src/ggml-backend.cpp",
+    "old": "}\n\nstatic enum ggml_status ggml_backend_sched_compute_splits(ggml_backend_sched_t sched) {\n    GGML_ASSERT(sched);\n    struct ggml_backend_sched_split * splits = sched->splits;\n",
+    "new": "}\n\nstatic enum ggml_status ggml_backend_sched_compute_splits(ggml_backend_sched_t sched, int first=0, int last=2147483647) {\n    GGML_ASSERT(sched);\n    struct ggml_backend_sched_split * splits = sched->splits;\n"
+  },
+  {
+    "file": "ggml/src/ggml-backend.cpp",
+    "old": "    for (int split_id = 0; split_id < sched->n_splits; split_id++) {\n        struct ggml_backend_sched_split * split = &splits[split_id];\n        int split_backend_id = split->backend_id;\n        ggml_backend_t split_backend = sched->backends[split_backend_id];\n",
+    "new": "    for (int split_id = 0; split_id < sched->n_splits; split_id++) {\n        struct ggml_backend_sched_split * split = &splits[split_id];\n        const int local_first=std::max(0,first-split->i_start);\n        const int local_last=std::min(split->graph.n_nodes,last-split->i_start);\n        if(local_first>=local_last)continue;\n        struct restore_graph {ggml_backend_sched_split*p;ggml_cgraph original;~restore_graph(){p->graph=original;}} restore{split,split->graph};\n        split->graph=ggml_graph_view(&restore.original,local_first,local_last);\n        auto needed_input=[&](ggml_tensor*input){\n            if(local_first==0&&local_last==restore.original.n_nodes)return true;\n            auto id=hash_id(input);auto*copy=tensor_id_copy(id,split->backend_id,sched->cur_copy);\n            for(int n=0;n<split->graph.n_nodes;++n)for(auto*src:split->graph.nodes[n]->src){\n                while(src){if(src==copy)return true;src=src->view_src;}\n            }\n            return false;\n        };\n\n        int split_backend_id = split->backend_id;\n        ggml_backend_t split_backend = sched->backends[split_backend_id];\n"
+  },
+  {
+    "file": "ggml/src/ggml-backend.cpp",
+    "old": "        // the weights in host memory are copied last, so that the copy callback can read the other inputs of the split\n        for (int input_id = 0; input_id < split->n_inputs; input_id++) {\n            if (!ggml_backend_sched_is_host_weight(split->inputs[input_id])) {\n                ggml_backend_sched_copy_input(sched, split, split->inputs[input_id]);\n            }\n",
+    "new": "        // the weights in host memory are copied last, so that the copy callback can read the other inputs of the split\n        for (int input_id = 0; input_id < split->n_inputs; input_id++) {\n            if (needed_input(split->inputs[input_id]) && !ggml_backend_sched_is_host_weight(split->inputs[input_id])) {\n                ggml_backend_sched_copy_input(sched, split, split->inputs[input_id]);\n            }\n"
+  },
+  {
+    "file": "ggml/src/ggml-backend.cpp",
+    "old": "        }\n        for (int input_id = 0; input_id < split->n_inputs; input_id++) {\n            if (ggml_backend_sched_is_host_weight(split->inputs[input_id])) {\n                ggml_backend_sched_copy_input(sched, split, split->inputs[input_id]);\n            }\n",
+    "new": "        }\n        for (int input_id = 0; input_id < split->n_inputs; input_id++) {\n            if (needed_input(split->inputs[input_id]) && ggml_backend_sched_is_host_weight(split->inputs[input_id])) {\n                ggml_backend_sched_copy_input(sched, split, split->inputs[input_id]);\n            }\n"
+  },
+  {
+    "file": "ggml/src/ggml-backend.cpp",
+    "old": "\nextern \"C\" void mana_engine41_sched_ordered_copy(ggml_backend_sched_t sched, bool enabled) { sched->ordered_copy_callback = enabled; }\n",
+    "new": "\nextern \"C\" void mana_engine41_sched_ordered_copy(ggml_backend_sched_t sched, bool enabled) { sched->ordered_copy_callback = enabled; }\n\nextern \"C\" enum ggml_status mana_engine_joint_compute_range(ggml_backend_sched_t sched,ggml_cgraph*gf,int first,int last){\n // Global input copies (positions, masks, row ids) can belong to a skipped\n // prefix split while later layers share them. Re-upload current-batch inputs.\n // Active and future splits perform their own copies at their scheduled time;\n // eagerly uploading them could overwrite aliased live boundary activations.\n if(first){std::unordered_set<ggml_tensor*> needed;for(int n=first;n<last;++n)for(auto*t:gf->nodes[n]->src)while(t){needed.insert(t);t=t->view_src;}std::unordered_set<ggml_tensor*> copied;for(int i=0;i<sched->n_splits;++i){auto*s=&sched->splits[i];if(s->i_end>first)continue;for(int j=0;j<s->n_inputs;++j){auto*t=s->inputs[j];auto*base=t;while(base->view_src)base=base->view_src;if(base->flags&GGML_TENSOR_FLAG_INPUT){auto id=hash_id(t);auto*dest=tensor_id_copy(id,s->backend_id,sched->cur_copy);if(needed.count(dest)&&copied.insert(dest).second)ggml_backend_sched_copy_input(sched,s,t);}}}}\n return ggml_backend_sched_compute_splits(sched,first,last);\n}\nextern \"C\" ggml_tensor* mana_engine_joint_original_tensor(ggml_backend_sched_t sched,ggml_tensor*t){\n for(int i=0;i<sched->n_splits;++i){auto*s=&sched->splits[i];for(int j=0;j<s->n_inputs;++j){auto*input=s->inputs[j];auto id=hash_id(input);if(t==tensor_id_copy(id,s->backend_id,sched->cur_copy))return input;}}\n return t;\n}\n"
+  },
+  {
+    "file": "src/models/deepseek41.cpp",
+    "old": "#include \"pager.h\"\n#include \"models.h\"\n",
+    "new": "#include \"joint_graph.h\"\n#include \"pager.h\"\n#include \"models.h\"\n"
+  },
+  {
+    "file": "src/models/deepseek41.cpp",
+    "old": "        std::vector<int32_t> all;\n        for (size_t e = 0; e < engram_ids.size(); ++e) {\n            model.engram_hash((int) e, *ubatch, prev, ids[e]);\n            all.insert(all.end(), ids[e].begin(), ids[e].end());\n",
+    "new": "        std::vector<int32_t> all;\n        for (size_t e = 0; e < engram_ids.size(); ++e) {\n            if(!mana_engine_joint::layer_in_group(model.engram_layers[e]))continue;\n            model.engram_hash((int) e, *ubatch, prev, ids[e]);\n            all.insert(all.end(), ids[e].begin(), ids[e].end());\n"
+  },
+  {
+    "file": "src/models/deepseek41.cpp",
+    "old": "        std::vector<float> rows;\n        for (size_t e = 0; e < engram_ids.size(); ++e) {\n            if (engram_ids[e]->buffer) {\n                if (engram_tab[e]) {\n",
+    "new": "        std::vector<float> rows;\n        for (size_t e = 0; e < engram_ids.size(); ++e) {\n            if(!mana_engine_joint::layer_in_group(model.engram_layers[e]))continue;\n            if (engram_ids[e]->buffer) {\n                if (engram_tab[e]) {\n"
+  },
+  {
+    "file": "src/llama-kv-cache-dsv4.cpp",
+    "old": "#include \"llama-kv-cache-dsv4.h\"\n",
+    "new": "#include \"llama-kv-cache-dsv4.h\"\n#include \"joint_graph.h\"\n"
+  },
+  {
+    "file": "src/llama-kv-cache-dsv4.cpp",
+    "old": "    clear_compressed(-1, true); // DSV4 compressed buffers must never expose stale/uninit rows\n",
+    "new": "    // Group traversal rewinds position metadata while retaining completed\n    // layer caches. A fresh request still clears all data before grouping.\n    // Preserve the upstream defensive clear outside this scoped traversal.\n    clear_compressed(-1, data || !mana_engine_joint::active());\n"
+  }
+]

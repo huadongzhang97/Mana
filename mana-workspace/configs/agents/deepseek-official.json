@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "model": {
+    "family": "deepseek",
+    "format": "safetensors",
+    "path": "../../models/DeepSeek-V4-Flash-Safetensors-MXFP4-FP8"
+  },
+  "execution": {
+    "context": 8192,
+    "cpu_threads": 16,
+    "prefix_cache": true,
+    "speculative": true
+  },
+  "commands": {
+    "unit-tests": {
+      "argv": [
+        "python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-v"
+      ],
+      "timeout_seconds": 60
+    }
+  }
+}

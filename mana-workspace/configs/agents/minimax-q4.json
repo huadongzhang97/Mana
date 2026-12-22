@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "model": {
+    "family": "minimax",
+    "format": "gguf",
+    "path": "../../models/MiniMax-M2.7-GGUF-UD-Q4_K_M"
+  },
+  "execution": {
+    "context": 8192,
+    "cpu_threads": 16,
+    "prefix_cache": true,
+    "speculative": false
+  },
+  "commands": {
+    "unit-tests": {
+      "argv": [
+        "python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-v"
+      ],
+      "timeout_seconds": 60
+    }
+  }
+}

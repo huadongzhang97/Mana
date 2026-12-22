@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "name": "qwen-q2",
+  "model": {
+    "family": "qwen",
+    "format": "native-pack",
+    "path": "../../models/Qwen3.8-Flash-Next-GGUF-GSQ-RCO-Q2_0"
+  },
+  "execution": {
+    "context": 16384,
+    "cpu_threads": 16,
+    "prefix_cache": false,
+    "speculative": false
+  },
+  "suite": "../../platform/launcher/data/evaluation/smoke-v1.jsonl",
+  "measurement": {
+    "warmups": 1,
+    "repeats": 3,
+    "timeout_seconds": 7200
+  }
+}

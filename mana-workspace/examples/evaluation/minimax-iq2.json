@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "name": "minimax-iq2",
+  "model": {
+    "family": "minimax",
+    "format": "gguf",
+    "path": "../../models/MiniMax-M2.7-GGUF-UD-IQ2_M"
+  },
+  "execution": {
+    "context": 8192,
+    "cpu_threads": 16,
+    "prefix_cache": false,
+    "speculative": false
+  },
+  "suite": "../../platform/launcher/data/evaluation/smoke-v1.jsonl",
+  "measurement": {
+    "warmups": 1,
+    "repeats": 3,
+    "timeout_seconds": 7200
+  }
+}

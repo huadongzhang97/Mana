@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=77.0.3", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mana-workspace"
+version = "0.1.0"
+description = "Mana for personal AI agents and SSD-backed local model inference"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = [
+    "LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md",
+]
+requires-python = ">=3.9"
+dependencies = ["mana-engine==0.1.0", "numpy>=1.24,<3"]
+
+[project.optional-dependencies]
+qwen = ["mana-engine[qwen]==0.1.0"]
+minimax = ["mana-engine[minimax]==0.1.0"]
+deepseek = ["mana-engine[deepseek]==0.1.0"]
+deepseek41 = ["mana-engine[deepseek41]==0.1.0"]
+hf = ["mana-engine[hf]==0.1.0"]
+research = ["matplotlib>=3.7,<4"]
+agent = ["playwright>=1.56,<2", "pypdf>=6.1,<7", "jsonschema>=4.18,<5", "Pillow>=10,<12", "pywin32>=306; sys_platform == 'win32'", "python-xlib>=0.33,<1; sys_platform == 'linux'"]
+agent-perception = ["rapidocr-onnxruntime>=1.4.4,<2", "onnxruntime>=1.19,<2", "pypdfium2>=4.30,<5", "torch>=2.5,<2.9", "transformers>=4.57,<4.58", "huggingface-hub>=0.34,<1", "Pillow>=10,<12"]
+
+platform = ["mana-engine[prepare]==0.1.0", "fastapi>=0.115,<1", "pydantic>=2.6,<3", "uvicorn>=0.30,<1", "authlib>=1.5,<2", "httpx>=0.27,<1", "itsdangerous>=2.1,<3", "python-multipart>=0.0.18", "ldap3>=2.9,<3", "swagger-ui-py==25.7.1", "pypdf>=6,<7", "onnxruntime>=1.19,<2"]
+saml = ["python3-saml>=1.16,<2"]
+
+[project.scripts]
+mana = "mana.cli:main"
+mana-workspace = "mana.cli:main"
+
+[tool.setuptools]
+include-package-data = false
+packages = [
+    "mana",
+    "mana.agent",
+    "mana.platform",
+    "mana.evaluation",
+    "mana.serving",
+]
+
+[tool.setuptools.package-dir]
+"mana" = "platform/launcher"
+"mana.agent" = "agent"
+"mana.platform" = "platform"
+"mana.evaluation" = "evaluation"
+"mana.serving" = "platform/serving"
+
+[tool.setuptools.package-data]
+"mana.platform" = ["static/*.html", "static/*.css", "static/*.js", "static/*.svg", "static/*.png"]
+"mana.agent" = ["desktop_controls.ps1", "desktop_legacy_accessibility.ps1", "desktop_ocr.ps1"]
+mana = ["data/*.json", "data/evaluation/*.jsonl"]

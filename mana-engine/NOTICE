@@ -1,0 +1,8 @@
+Mana Engine
+Developed by the Mana Engine contributors.
+
+Mana Engine includes code from the ggml authors and DeepSeek under the MIT License
+and a Qwen chat encoder adapted from the Qwen Team under Apache-2.0.
+
+See THIRD_PARTY_NOTICES.md for sources and attribution. Third-party
+components and model weights retain their respective license terms.

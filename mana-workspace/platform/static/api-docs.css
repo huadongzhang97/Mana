@@ -1,0 +1,25 @@
+@import url("/swagger-assets/swagger-ui.css") layer(swagger);
+@import url("./brand.css");
+
+body { margin:0; background:var(--bg); }
+.swagger-ui .info h2.title { color:var(--text); }
+.swagger-ui .info h2.title::before {
+  content:""; display:inline-block; width:1.1em; height:1.1em; margin-right:.28em; vertical-align:-.12em;
+  background:url("./icon.png") center / 90% no-repeat; border-radius:20%;
+}
+.swagger-ui .info a, .swagger-ui .info a:hover { color:var(--accent); }
+.swagger-ui .scheme-container, .swagger-ui section.models { background:var(--panel); border-color:var(--line); }
+.swagger-ui :is(.opblock-tag,.opblock-summary-path,.opblock-summary-path a,.opblock-summary-description,.model-title,
+                .model,.parameter__name,.parameter__type,.response-col_status,.response-col_description) { color:var(--text); }
+.swagger-ui .opblock .opblock-section-header, .swagger-ui .dialog-ux .modal-ux { background:var(--panel); }
+.swagger-ui .opblock .opblock-section-header h4, .swagger-ui .info p, .swagger-ui .markdown,
+.swagger-ui .renderedMarkdown, .swagger-ui section.models h4,
+.swagger-ui table thead tr :is(td,th) { color:var(--text); }
+.swagger-ui .expand-operation svg, .swagger-ui .arrow, .swagger-ui .model-toggle { fill:var(--secondary); }
+.swagger-ui :is(.btn,.tab li,.parameter__in,.model-box,.json-schema-2020-12,.json-schema-2020-12__title) { color:var(--text); }
+.swagger-ui :is(input:not([type=checkbox]),textarea,select) { background:var(--panel); color:var(--text); border-color:var(--line); }
+.swagger-ui .info .title small.version-stamp { background:var(--accent); }
+.swagger-ui .info .title small.version-stamp pre { color:var(--on-accent); }
+.swagger-ui .highlight-code, .swagger-ui .microlight, .swagger-ui .model-example pre {
+  background:var(--side); color:var(--text);
+}

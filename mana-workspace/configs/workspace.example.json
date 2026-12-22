@@ -1,0 +1,37 @@
+{
+  "origin": "https://workspace.example.org",
+  "accounts": {
+    "oidc:example-subject": {
+      "tenant": "team",
+      "admin": true
+    },
+    "service-account": {
+      "tenant": "team",
+      "token_env": "MANA_SERVICE_TOKEN"
+    }
+  },
+  "tenants": {
+    "team": {
+      "url": "http://127.0.0.1:8111",
+      "key_env": "MANA_TEAM_WORKER_KEY"
+    }
+  },
+  "embeddings": {
+    "local": {
+      "provider": "local",
+      "model": "/srv/mana/embeddings"
+    },
+    "internal": {
+      "provider": "compatible",
+      "model": "embedding-model",
+      "url": "https://models.example.org/v1/embeddings",
+      "key_env": "EMBEDDING_API_KEY"
+    }
+  },
+  "oidc": {
+    "metadata_url": "https://identity.example.org/.well-known/openid-configuration",
+    "client_id": "workspace",
+    "secret_env": "MANA_OIDC_SECRET"
+  },
+  "prices": {}
+}

@@ -1,0 +1,71 @@
+/* Knowledge and workflows share a field grid, action gutters and result typography. */
+.collection-page {container:collection / inline-size}
+.collection-page .collection-grid {grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start}
+@container collection (max-width:36rem) {
+  .collection-page .collection-grid {grid-template-columns:minmax(0,1fr)}
+}
+.collection-page .tools-grid article {overflow:visible}
+.collection-page :where(.collection-actions,.section-toolbar,.flow-selector,.schedule-row,#palette,.schedule-item) {display:flex; align-items:center; flex-wrap:wrap; gap:10px}
+.collection-page .collection-actions {margin-top:18px; padding-top:14px; border-top:1px solid var(--line)}
+.collection-page :is(button, input, select) {max-width:100%}
+.collection-page :is(.field-stack,.kb-search-fields,#kb-search-form,.node-panel,.node-panel #edit,#hits,#jobs) {display:grid; min-width:0; gap:12px}
+.collection-page :is(.kb-search-fields,.flow-selector,.schedule-row,.search-line) {align-items:end}
+.collection-page .kb-search-fields {grid-template-columns:minmax(140px,.8fr) minmax(0,1.4fr);gap:16px}
+.collection-page .field-stack {gap:14px}
+.collection-page :is(.field-stack,.kb-search-fields,.flow-selector,.schedule-row,.node-panel) label,.collection-page label.flow-name {display:grid;gap:6px;min-width:0}
+.collection-page #kb-search-form {gap:6px}
+.collection-page .search-line {display:grid;grid-template-columns:minmax(0,1fr) auto}
+.collection-page .search-line input {width:100%}
+.collection-page #query {width:100%}
+.collection-page .model-notice {display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-top:12px;font-size:13px;color:var(--muted)}
+.collection-page .model-notice[hidden] {display:none}
+.collection-page .model-notice button {color:var(--accent)}
+#hits .model-answer {white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;margin:0}
+#hits .run-card[open]>:not(summary) {display:block;margin-top:10px}
+#kb-earlier {justify-self:start}
+.collection-page :is(.kb-search-fields,.flow-selector,.schedule-row) :is(input,select,button) {height:39px}
+.collection-page button.sample-query {margin-top:12px!important;padding:6px 12px;color:var(--accent);border:1px solid #c8dbf7;background:#f3f8ff;text-align:start;border-radius:18px;height:auto;white-space:normal}
+.collection-page :is(#hits,#jobs):not(:empty) {margin-top:16px}
+.collection-page :is(#binding-feedback,#import-feedback,#flow-feedback) {font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.collection-page #import-feedback:not(:empty) {margin-top:10px}
+#kb-documents {display:grid;gap:0;list-style:none;margin:0;padding:0}
+#kb-documents li {display:flex;gap:9px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px;overflow-wrap:anywhere}
+#kb-documents li:last-child {border-bottom:0}
+#kb-documents .ico {color:var(--accent);width:17px;flex:none}
+.collection-page .passage,.collection-page .run-card {padding:12px 14px;border:1px solid var(--line);border-radius:9px;background:#f8fbff;overflow-wrap:anywhere}
+.collection-page .passage strong {font-size:12px;color:var(--accent)}
+.collection-page .passage p,.collection-page .step-result p {margin:4px 0 0;white-space:pre-wrap;line-height:1.55}
+.collection-page .flow-selector>label {flex:1;min-width:min(170px,100%)}
+.collection-page .flow-name {margin:14px 0!important}
+.collection-page #palette {padding:3px 0 14px;gap:8px}
+#palette button {display:inline-flex;align-items:center;gap:6px}
+#palette .ico {width:15px;height:15px;color:var(--accent)}
+.flow-layout {display:grid;grid-template-columns:minmax(0,1.7fr) minmax(190px,1fr);gap:14px;align-items:stretch}
+.canvas-scroll {min-width:0;overflow:auto;border:1px solid var(--line);border-radius:12px;background:#f7faff}
+.collection-page #board {height:212px;margin:0;overflow:visible;border:0;border-radius:0;background:radial-gradient(circle,#bfcfe2 1px,transparent 1.1px);background-size:16px 16px}
+.collection-page .step {display:grid;grid-template-rows:17px 15px;align-content:center;gap:2px;text-align:start;width:136px;height:46px;padding:4px 10px;border:1px solid #a9c5ec;background:white;box-shadow:0 2px 4px #18395e10;color:var(--text)}
+.collection-page .step strong {font-size:13px;line-height:17px}
+.collection-page .step small {font-size:11px;line-height:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.collection-page .step.selected {outline:2px solid var(--accent);outline-offset:1px}
+.node-panel {padding:14px;background:#f6f9fd;border:1px solid var(--line);border-radius:12px;align-content:start}
+#workflow-view .node-panel h2 {margin:0;font-size:14px}
+.node-panel p,#jobs>p {margin:0;color:var(--muted);line-height:1.55}
+.node-panel #edit {font-size:13px}
+.node-panel #edit>button {justify-self:start}
+.collection-page .node-panel label.dependency {display:flex;flex-direction:row;align-items:flex-start;gap:8px;overflow-wrap:anywhere}
+.dependency input {flex:none;margin:2px 0 0}
+.collection-page .section-toolbar {justify-content:space-between;align-items:center;margin-bottom:15px}
+#workflow-view .section-toolbar h2 {margin:0}
+.schedule-row label {max-width:100%}
+.run-card summary {cursor:pointer;font-weight:600}
+.step-result {padding-top:12px;font-size:13px}
+.step-result .passage {margin-top:6px;background:white}
+.schedule-item {justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:10px}
+@media(max-width:920px) {
+  .flow-layout {grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:700px) {
+  .collection-page .collection-grid,.collection-page .kb-search-fields {grid-template-columns:minmax(0,1fr)}
+  .collection-page .collection-actions {row-gap:10px}
+  .collection-page .section-toolbar {align-items:start}
+}

@@ -1,0 +1,7 @@
+{
+  "extensions": {
+    "desktop": true,
+    "vision": "auto",
+    "browser": {"allow_public": true, "origins": [], "visible": true}
+  }
+}

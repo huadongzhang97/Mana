@@ -1,0 +1,30 @@
+include README.md README.zh-CN.md LICENSE NOTICE THIRD_PARTY_NOTICES.md CONTRIBUTING.md
+include requirements-agent-tools.txt requirements-agent-tools.lock.txt
+include mana.py
+include install.py install.ps1 install.sh
+recursive-include agent *.ps1 *.py
+recursive-include evaluation *.py
+recursive-include platform *.py *.html *.css *.js *.json *.jsonl
+recursive-include scripts *.py
+recursive-include configs *.json
+recursive-include docs *.md
+recursive-include docs/brand *.png
+recursive-include platform/static *.png *.svg
+recursive-include examples *
+recursive-include tests *.py *.json *.md
+prune build
+prune dist
+prune runs
+prune models
+prune research
+prune .git
+prune .agent-private
+prune .agent-models
+prune .hf-cache
+prune .torch-deps
+prune .reference_deps
+prune .venv-agent-tools
+exclude .mana-local.json
+exclude configs/local-models.json configs/*-runtime.json configs/*-bandwidth.json
+global-exclude .env .env.* *.key *.pem *.secret *.sqlite* *.db *.log
+global-exclude __pycache__ *.py[cod] *.dll *.exe *.so *.obj *.lib *.pdb *.gguf *.safetensors *.part

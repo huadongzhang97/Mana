@@ -1,0 +1,302 @@
+[
+  {
+    "id": "model-1",
+    "model": "Qwen4-35B-A3B",
+    "variant": "Original BF16",
+    "format": "safetensors",
+    "repo": "Qwen/Qwen4-35B-A3B",
+    "selector": ""
+  },
+  {
+    "id": "model-2",
+    "model": "Qwen4-35B-A3B",
+    "variant": "Official FP8",
+    "format": "safetensors",
+    "repo": "Qwen/Qwen4-35B-A3B-FP8",
+    "selector": ""
+  },
+  {
+    "id": "model-3",
+    "model": "Qwen4-35B-A3B",
+    "variant": "UD-IQ2_XXS",
+    "format": "gguf",
+    "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+    "selector": "UD-IQ2_XXS"
+  },
+  {
+    "id": "model-4",
+    "model": "Qwen4-35B-A3B",
+    "variant": "UD-Q4_K_XL",
+    "format": "gguf",
+    "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+    "selector": "UD-Q4_K_XL"
+  },
+  {
+    "id": "model-5",
+    "model": "Qwen4-35B-A3B",
+    "variant": "UD-Q4_K_M",
+    "format": "gguf",
+    "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+    "selector": "UD-Q4_K_M"
+  },
+  {
+    "id": "model-6",
+    "model": "Qwen4-35B-A3B",
+    "variant": "UD-Q5_K_M",
+    "format": "gguf",
+    "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+    "selector": "UD-Q5_K_M"
+  },
+  {
+    "id": "model-7",
+    "model": "Qwen4-35B-A3B",
+    "variant": "UD-Q6_K",
+    "format": "gguf",
+    "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+    "selector": "UD-Q6_K"
+  },
+  {
+    "id": "model-8",
+    "model": "Qwen3.8-Flash-Next",
+    "variant": "Official FP8",
+    "format": "safetensors",
+    "repo": "Qwen/Qwen3.8-Flash-Next-FP8",
+    "selector": ""
+  },
+  {
+    "id": "model-9",
+    "model": "Qwen3.8-Flash-Next",
+    "variant": "GSQ-RCO Q2_0",
+    "format": "gguf",
+    "repo": "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF",
+    "selector": "Q2_0"
+  },
+  {
+    "id": "model-10",
+    "model": "Qwen3.8-Flash-Next",
+    "variant": "UD-Q4_K_XL",
+    "format": "gguf",
+    "repo": "unsloth/Qwen3.8-Flash-Next-GGUF",
+    "selector": "UD-Q4_K_XL"
+  },
+  {
+    "id": "model-11",
+    "model": "Qwen3.8-Flash-Next",
+    "variant": "UD-Q5_K_XL",
+    "format": "gguf",
+    "repo": "unsloth/Qwen3.8-Flash-Next-GGUF",
+    "selector": "UD-Q5_K_XL"
+  },
+  {
+    "id": "model-12",
+    "model": "DeepSeek-V4-Flash",
+    "variant": "MXFP4 / FP8",
+    "format": "safetensors",
+    "repo": "deepseek-ai/DeepSeek-V4-Flash",
+    "selector": ""
+  },
+  {
+    "id": "model-13",
+    "model": "DeepSeek-V4-Flash",
+    "variant": "UD-IQ2_M",
+    "format": "gguf",
+    "repo": "unsloth/DeepSeek-V4-Flash-GGUF",
+    "selector": "UD-IQ2_M"
+  },
+  {
+    "id": "model-14",
+    "model": "DeepSeek-V4-Flash",
+    "variant": "UD-Q4_K_XL",
+    "format": "gguf",
+    "repo": "unsloth/DeepSeek-V4-Flash-GGUF",
+    "selector": "UD-Q4_K_XL"
+  },
+  {
+    "id": "model-15",
+    "model": "DeepSeek-V4-Flash",
+    "variant": "UD-IQ3_XXS",
+    "format": "gguf",
+    "repo": "unsloth/DeepSeek-V4-Flash-GGUF",
+    "selector": "UD-IQ3_XXS"
+  },
+  {
+    "id": "model-34",
+    "model": "DeepSeek-V4.1-Flash-1214",
+    "variant": "UD-IQ1_S",
+    "format": "gguf",
+    "repo": "unsloth/DeepSeek-V4.1-Flash-1214-GGUF",
+    "selector": "UD-IQ1_S",
+    "weight_bytes": 232979612925
+  },
+  {
+    "id": "model-35",
+    "model": "DeepSeek-V4.1-Flash-1214",
+    "variant": "UD-IQ2_XXS",
+    "format": "gguf",
+    "repo": "unsloth/DeepSeek-V4.1-Flash-1214-GGUF",
+    "selector": "UD-IQ2_XXS",
+    "weight_bytes": 300475475709
+  },
+  {
+    "id": "model-36",
+    "model": "DeepSeek-V4.1-Flash-1214",
+    "variant": "UD-IQ3_XXS",
+    "format": "gguf",
+    "repo": "unsloth/DeepSeek-V4.1-Flash-1214-GGUF",
+    "selector": "UD-IQ3_XXS",
+    "weight_bytes": 394736610849
+  },
+  {
+    "id": "model-37",
+    "model": "DeepSeek-V4.1-Flash-1214",
+    "variant": "UD-IQ3_S",
+    "format": "gguf",
+    "repo": "unsloth/DeepSeek-V4.1-Flash-1214-GGUF",
+    "selector": "UD-IQ3_S",
+    "weight_bytes": 423631035265
+  },
+  {
+    "id": "model-16",
+    "model": "DeepSeek-V4.1-Flash-1017",
+    "variant": "UD-IQ1_S",
+    "format": "gguf",
+    "repo": "unsloth/DeepSeek-V4.1-Flash-1017-GGUF",
+    "selector": "UD-IQ1_S"
+  },
+  {
+    "id": "model-17",
+    "model": "DeepSeek-V4.1-Flash-1017",
+    "variant": "UD-IQ2_XXS",
+    "format": "gguf",
+    "repo": "unsloth/DeepSeek-V4.1-Flash-1017-GGUF",
+    "selector": "UD-IQ2_XXS"
+  },
+  {
+    "id": "model-18",
+    "model": "DeepSeek-V4.1-Flash-1017",
+    "variant": "UD-IQ3_XXS",
+    "format": "gguf",
+    "repo": "unsloth/DeepSeek-V4.1-Flash-1017-GGUF",
+    "selector": "UD-IQ3_XXS"
+  },
+  {
+    "id": "model-19",
+    "model": "DeepSeek-V4.1-Flash-1017",
+    "variant": "UD-IQ3_S",
+    "format": "gguf",
+    "repo": "unsloth/DeepSeek-V4.1-Flash-1017-GGUF",
+    "selector": "UD-IQ3_S"
+  },
+  {
+    "id": "model-20",
+    "model": "gpt-oss-20b",
+    "variant": "MXFP4",
+    "format": "safetensors",
+    "repo": "openai/gpt-oss-20b",
+    "selector": ""
+  },
+  {
+    "id": "model-21",
+    "model": "gpt-oss-20b",
+    "variant": "Q4_K_M",
+    "format": "gguf",
+    "repo": "unsloth/gpt-oss-20b-GGUF",
+    "selector": "gpt-oss-20b-Q4_K_M.gguf"
+  },
+  {
+    "id": "model-22",
+    "model": "gpt-oss-120b",
+    "variant": "MXFP4",
+    "format": "safetensors",
+    "repo": "openai/gpt-oss-120b",
+    "selector": ""
+  },
+  {
+    "id": "model-23",
+    "model": "gpt-oss-120b",
+    "variant": "Q4_K_M",
+    "format": "gguf",
+    "repo": "unsloth/gpt-oss-120b-GGUF",
+    "selector": "Q4_K_M"
+  },
+  {
+    "id": "model-24",
+    "model": "MiniMax-M2.7",
+    "variant": "FP8",
+    "format": "safetensors",
+    "repo": "MiniMaxAI/MiniMax-M2.7",
+    "selector": ""
+  },
+  {
+    "id": "model-25",
+    "model": "MiniMax-M2.7",
+    "variant": "UD-IQ2_M",
+    "format": "gguf",
+    "repo": "unsloth/MiniMax-M2.7-GGUF",
+    "selector": "UD-IQ2_M"
+  },
+  {
+    "id": "model-26",
+    "model": "MiniMax-M2.7",
+    "variant": "UD-Q4_K_M",
+    "format": "gguf",
+    "repo": "unsloth/MiniMax-M2.7-GGUF",
+    "selector": "UD-Q4_K_M"
+  },
+  {
+    "id": "model-27",
+    "model": "MiMo-V2.6-Flash-RL",
+    "variant": "MXFP4 / FP8",
+    "format": "safetensors",
+    "repo": "XiaomiMiMo/MiMo-V2.6-Flash-RL",
+    "selector": ""
+  },
+  {
+    "id": "model-28",
+    "model": "MiMo-V2.6-Flash-RL",
+    "variant": "GSQ-RCO 3bit",
+    "format": "gguf",
+    "repo": "pfeifferj/MiMo-V2.6-Flash-RL-GSQ-RCO-GGUF",
+    "selector": "MiMo-V2.6-Flash-RL-GSQ-RCO-3bit.gguf"
+  },
+  {
+    "id": "model-29",
+    "model": "MiMo-V2.6-Flash-RL",
+    "variant": "MXFP4",
+    "format": "gguf",
+    "repo": "ggml-org/MiMo-V2.6-Flash-RL-GGUF",
+    "selector": "MiMo-V2.6-Flash-RL-MXFP4.SHARDS.gguf"
+  },
+  {
+    "id": "model-30",
+    "model": "GLM-5.3-Flash",
+    "variant": "FP8",
+    "format": "safetensors",
+    "repo": "zai-org/GLM-5.3-Flash",
+    "selector": ""
+  },
+  {
+    "id": "model-31",
+    "model": "GLM-5.3-Flash",
+    "variant": "UD-Q2_K_XL",
+    "format": "gguf",
+    "repo": "unsloth/GLM-5.3-Flash-GGUF",
+    "selector": "UD-Q2_K_XL"
+  },
+  {
+    "id": "model-32",
+    "model": "GLM-5.3-Flash",
+    "variant": "UD-Q4_K_XL",
+    "format": "gguf",
+    "repo": "unsloth/GLM-5.3-Flash-GGUF",
+    "selector": "UD-Q4_K_XL"
+  },
+  {
+    "id": "model-33",
+    "model": "GLM-5.3-Flash",
+    "variant": "UD-Q5_K_XL",
+    "format": "gguf",
+    "repo": "unsloth/GLM-5.3-Flash-GGUF",
+    "selector": "UD-Q5_K_XL"
+  }
+]

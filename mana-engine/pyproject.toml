@@ -1,0 +1,66 @@
+[build-system]
+requires = ["setuptools>=77.0.3", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mana-engine"
+version = "0.1.0"
+description = "Mana Engine: SSD-backed local inference for mixture-of-experts models"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = [
+    "LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md",
+    "native/deepseek/THIRD_PARTY_LICENSE.txt",
+    "native/deepseek41/LICENSE.upstream.txt",
+    "native/minimax/THIRD_PARTY_LICENSE.txt",
+]
+requires-python = ">=3.9"
+dependencies = ["numpy>=1.24,<3", "tokenizers>=0.20", "threadpoolctl>=3"]
+
+[project.optional-dependencies]
+runtime = ["regex>=2024.9", "jinja2>=3.1,<4", "safetensors>=0.4,<1"]
+prepare = ["tqdm>=4", "PyYAML>=6", "requests>=2.28"]
+deepseek-prepare = ["torch>=2.8", "transformers>=4.57,<4.58", "sentencepiece>=0.2", "protobuf>=4,<6", "safetensors>=0.4", "tqdm>=4", "PyYAML>=6", "requests>=2.28"]
+qwen = ["regex>=2024.9", "jinja2>=3.1"]
+minimax = ["torch>=2.8,<2.9", "jinja2>=3.1", "safetensors>=0.4"]
+deepseek = ["torch>=2.8,<2.9"]
+deepseek41 = ["jinja2>=3.1"]
+hf = ["torch>=2.8,<2.9", "jinja2>=3.1", "safetensors>=0.4"]
+
+[project.scripts]
+mana-engine = "mana_engine.cli:main"
+
+[tool.setuptools]
+include-package-data = false
+packages = [
+    "mana_engine",
+    "mana_engine.core",
+    "mana_engine.reference",
+    "mana_engine.serving",
+    "mana_engine.backends",
+    "mana_engine.adapters",
+    "mana_engine.backends.deepseek",
+    "mana_engine.backends.deepseek41",
+    "mana_engine.backends.gpt_oss",
+    "mana_engine.backends.minimax",
+    "mana_engine.backends.shared",
+    "mana_engine.adapters.deepseek",
+    "mana_engine.adapters.deepseek41",
+    "mana_engine.adapters.glm",
+    "mana_engine.adapters.gpt_oss",
+    "mana_engine.adapters.hf",
+    "mana_engine.adapters.mimo",
+    "mana_engine.adapters.minimax",
+    "mana_engine.adapters.qwen",
+]
+
+[tool.setuptools.package-dir]
+"mana_engine" = "sdk"
+"mana_engine.core" = "core"
+"mana_engine.reference" = "reference"
+"mana_engine.serving" = "serving"
+"mana_engine.backends" = "backends"
+"mana_engine.adapters" = "adapters"
+
+[tool.setuptools.package-data]
+mana_engine = ["data/*.json", "data/*.css"]

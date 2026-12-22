@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "model": {
+    "family": "mimo",
+    "format": "safetensors",
+    "path": "../../models/MiMo-V2.6-Flash-RL-Safetensors-MXFP4-FP8"
+  },
+  "execution": {
+    "context": 8192,
+    "cpu_threads": 16,
+    "prefix_cache": true,
+    "speculative": false
+  },
+  "commands": {
+    "unit-tests": {
+      "argv": [
+        "python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-v"
+      ],
+      "timeout_seconds": 60
+    }
+  }
+}

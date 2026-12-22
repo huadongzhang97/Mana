@@ -1,0 +1,6 @@
+* text=auto eol=lf
+# Native build manifests hash exact bytes, including script line endings.
+native/** -text
+scripts/** -text
+*.png binary
+*.jpg binary

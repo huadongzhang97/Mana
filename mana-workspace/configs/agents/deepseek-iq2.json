@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "model": {
+    "family": "deepseek",
+    "format": "gguf",
+    "path": "../../models/DeepSeek-V4-Flash-GGUF-UD-IQ2_M"
+  },
+  "execution": {
+    "context": 8192,
+    "cpu_threads": 16,
+    "prefix_cache": true,
+    "speculative": false
+  },
+  "commands": {
+    "unit-tests": {
+      "argv": [
+        "python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-v"
+      ],
+      "timeout_seconds": 60
+    }
+  }
+}

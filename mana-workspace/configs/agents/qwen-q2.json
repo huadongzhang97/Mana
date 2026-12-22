@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "model": {
+    "family": "qwen",
+    "format": "native-pack",
+    "path": "../../models/Qwen3.8-Flash-Next-GGUF-GSQ-RCO-Q2_0"
+  },
+  "execution": {
+    "context": 16384,
+    "cpu_threads": 16,
+    "prefix_cache": true,
+    "speculative": false
+  },
+  "commands": {
+    "unit-tests": {
+      "argv": [
+        "python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-v"
+      ],
+      "timeout_seconds": 60
+    }
+  }
+}

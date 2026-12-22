@@ -1,0 +1,5 @@
+[
+  "用中文回答：法国的首都是哪里？",
+  "请解释 Out-of-core 数据缓存如何协调 SSD、RAM 和 GPU，给出读取、预取、计算、回收的完整顺序，再举一个具体例子。请写成四个详细段落。",
+  "严格按下面的模式输出，不要解释，写到第 30 行：\n1: alpha beta gamma delta\n2: alpha beta gamma delta\n3: alpha beta gamma delta\n"
+]

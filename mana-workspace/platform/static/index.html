@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="only light"><title>Mana Workspace</title>
+    <link rel="stylesheet" href="/assets/brand.css" />
+    <link rel="stylesheet" href="/assets/workspace.css" />
+    <link rel="stylesheet" href="/assets/memory-sliders.css" />
+    <script src="/assets/reasoning-effort.js"></script><script src="/assets/i18n.js"></script>
+    <script src="/assets/memory-sliders.js" defer></script>
+    <script src="/assets/markdown.js" defer></script>
+    <script src="/assets/model-folders.js" defer></script>
+    <link rel="stylesheet" href="/assets/library.css" />
+    <link rel="stylesheet" href="/assets/surfaces.css" />
+    <link rel="stylesheet" href="/assets/collections.css" />
+    <link rel="icon" type="image/png" href="/assets/icon.png" />
+    <script type="module" src="/assets/workspace.js"></script>
+  </head>
+  <body>
+    <output id="status" role="status"></output>
+    <section id="login" hidden>
+      <div class="login-card"><img class="mana-mark" src="/assets/icon.png" alt="Mana" width="44" height="44"/>
+        <h1>Sign in to your workspace</h1>
+        <form id="keyform"><label>Access key<input id="token" type="password" autocomplete="current-password" required /></label>
+          <button class="primary">Sign in</button></form><div id="providers"></div>
+      </div>
+    </section>
+    <div id="workspace" hidden>
+      <button id="scrim" aria-label="Close sidebar" hidden></button>
+      <aside id="sidebar" aria-label="Main navigation">
+        <div class="side-head"><div class="brand"><img class="mana-mark" src="/assets/icon.png" alt="" />Mana</div>
+          <button id="close-side" class="icon-button" title="Close sidebar" aria-label="Close sidebar"><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#panel"></use></svg></button></div>
+        <div class="side-scroll">
+          <button id="new-chat" class="nav-item"><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#new"></use></svg><span>New chat</span></button>
+          <button id="search-chat" class="nav-item" aria-expanded="false" aria-controls="history-search"><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#search"></use></svg><span>Search chats</span></button>
+          <input id="history-search" type="search" placeholder="Search chats…" aria-label="Search chats" hidden />
+          <div class="side-label">Workspace</div><nav id="tabs" aria-label="Workspace"></nav>
+
+          <div id="recent-section" hidden><div class="side-label">Recent chats</div><nav id="recent" aria-label="Recent chats"></nav>
+            <p id="no-matches" hidden>No matching chats</p></div>
+        </div>
+        <button id="preferences" class="account-button" aria-haspopup="dialog"><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#settings"></use></svg><span>Settings</span></button>
+      </aside>
+      <main id="main-pane">
+        <header class="topbar">
+          <button id="open-side" class="icon-button" aria-controls="sidebar" aria-label="Open sidebar" title="Open sidebar"><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#panel"></use></svg></button>
+          <button id="device-activity" hidden aria-live="polite" aria-atomic="true"></button>
+          <div class="top-end"><span class="language"><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#globe"></use></svg><select id="ui-language" aria-label="Language"><option value="en">English</option><option value="zh-CN">Simplified Chinese</option></select><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#down"></use></svg></span></div>
+        </header>
+        <section data-name="Chat" id="chat-view">
+          <div id="thread-scroll"><div id="messages" role="log" aria-live="polite"></div></div>
+          <div class="compose-area">
+            <button id="jump-latest" type="button" hidden aria-controls="thread-scroll" aria-label="Jump to latest message" title="Jump to latest message"><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#up"></use></svg></button>
+            <div class="welcome-orbit" aria-hidden="true"><img id="welcome-mark" class="mana-mark" src="/assets/icon.png" width="52" height="52" alt="" /></div>
+            <h1 id="welcome">How can I help you today?</h1>
+            <div id="message-outbox" hidden aria-live="polite"></div>
+            <form id="composer">
+              <div id="attachment-chip" hidden><span></span><button type="button" id="remove-file" class="icon-button" title="Remove attachment" aria-label="Remove attachment"><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#close"></use></svg></button></div>
+              <textarea id="prompt" rows="1" placeholder="Ask anything" aria-label="Message"></textarea>
+              <div class="compose-tools"><button type="button" id="attach" class="icon-button" title="Attach a text file" aria-label="Attach a text file"><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#plus"></use></svg></button>
+                <input id="text-file" type="file" accept=".txt,.md,.csv,.json,.py,.js,.ts,.log,.cpp,.h" hidden />
+                <select id="reasoning-effort" class="effort-picker" aria-label="Reasoning effort" title="Reasoning effort" hidden></select>
+                <select id="delivery-override" class="effort-picker" aria-label="Send this message" hidden><option value="queue">Queue</option><option value="steer">Steer</option></select>
+                <button id="send-followup" type="button" hidden></button>
+                <button id="send" type="submit" aria-label="Send message" title="Send message" disabled><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#up"></use></svg></button>
+              </div>
+            </form>
+            <div id="context-strip"><label for="context-meter">Context</label><progress id="context-meter" value="0" max="1"></progress><span id="context-value"></span><button id="compact-context" type="button">Compact context</button></div>
+            <button id="setup-model" class="setup-model" hidden><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#model"></use></svg><span>Set up a model</span><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#down"></use></svg></button>
+          </div>
+        </section>
+        <section data-name="Model library" id="library-view" hidden>
+          <div class="page-heading"><span class="page-glyph"><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#model"></use></svg></span><h1>Model library</h1><div class="heading-actions"><button id="library-folders" hidden>Model folders</button> <button id="library-refresh">Refresh models</button></div></div>
+          <dialog id="library-action" aria-labelledby="action-title">
+            <div class="dialog-head"><h2 id="action-title"></h2></div>
+            <strong id="action-model"></strong><p id="action-note"></p>
+            <label id="reference-field">Reference GGUF<select id="action-reference"></select></label>
+            <label>Destination folder<select id="action-root"></select></label>
+            <p id="action-space" role="status"></p>
+            <form method="dialog" class="dialog-foot"><button>Cancel</button><button id="action-confirm" class="primary" type="button">Add to queue</button></form>
+          </dialog>
+          <article class="library-panel"><h2>Installed models</h2><div id="installed-models" class="model-list"></div>
+          <div class="load-progress" hidden><span></span><progress aria-label="Model loading progress"></progress></div>
+          </article><article class="library-panel" id="library-catalog" hidden><h2>Download models</h2>
+            <p class="draft-note" id="download-draft-note" aria-live="polite">Draft models are optional. Download them separately under Installed models.</p>
+            <fieldset id="download-model"><legend>Model</legend><div id="catalog-models"></div></fieldset>
+            <div class="library-fields"><label>Weight variant<select id="download-variant"></select></label>
+            <label>Destination folder<select id="download-root"></select></label><button class="primary" id="download-start" disabled>Add to queue</button></div>
+            <section class="transfer-panel" aria-labelledby="queue-heading">
+              <div class="pane-heading"><h3 id="queue-heading">Library tasks</h3><span id="queue-count" role="status"></span></div>
+              <p id="queue-empty">No tasks yet.</p><ol id="download-jobs"></ol>
+            </section>
+          </article>
+        </section>
+        <section data-name="Performance" id="benchmark-view" hidden>
+          <div class="page-heading"><span class="page-glyph"><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#pulse"></use></svg></span><h1>Performance</h1></div><div class="tools-grid"><article class="full">
+            <div class="pane-heading"><h2>Inference benchmark</h2><span id="bench-model"></span></div>
+            <label>Test prompt<textarea id="bench-prompt" rows="3">Explain how a computer stores information.</textarea></label>
+            <div class="button-row"><label>Output token limit<input type="number" min="1" max="4096" value="64" id="bench-limit" /></label>
+            <button class="primary" id="bench-start">Run benchmark</button><button id="bench-select">Select model</button></div>
+            <div id="bench-status" role="status"></div></article></div>
+          <article class="library-panel"><h2>Recent results</h2><div id="bench-history" class="benchmark-results"></div></article>
+        </section>
+        <section data-name="Knowledge bases" id="knowledge-view" class="collection-page" hidden>
+          <div class="page-heading"><span class="page-glyph"><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#book"></use></svg></span><h1>Knowledge bases</h1></div>
+          <div class="tools-grid collection-grid">
+            <article class="full"><h2>Ask your knowledge base</h2>
+              <div class="kb-search-fields"><label>Knowledge bases<select id="kb"></select></label>
+                <form id="kb-search-form"><label for="query">Question</label><input id="query" placeholder="Ask about these documents" maxlength="2000" required /></form></div>
+              <div class="collection-actions"><button class="primary" id="kb-ask" type="submit" form="kb-search-form" disabled>Ask model</button><button id="search" type="button">Search passages</button></div>
+              <div class="model-notice" id="kb-model-notice"><span role="status">Load a local chat model to answer questions.</span><button id="kb-select-model">Select model</button></div>
+              <button class="sample-query" type="button" id="kb-example" hidden></button>
+              <div id="hits" aria-live="polite"></div>
+              <div class="collection-actions"><button id="bindchat">Link to this conversation</button><button id="bindapp">Link to this application</button><span id="binding-feedback" role="status"></span></div>
+            </article>
+            <article><h2>Documents</h2><ul id="kb-documents"></ul>
+              <div class="collection-actions"><label class="file-pick"><span>Choose a file</span><input id="doc" type="file" accept=".pdf,.docx,.xlsx,.pptx,.txt,.md,.csv,.json" /></label>
+                <button id="import">Upload and index</button></div><div id="import-feedback" role="status"></div></article>
+            <article><h2>Create a knowledge base</h2><div class="field-stack">
+              <label>Name<input id="kbname" required maxlength="160" /></label><label>Embedding model<select id="profile"></select></label></div>
+              <div class="collection-actions"><button id="createkb">Create</button></div></article>
+          </div>
+        </section>
+        <section data-name="Workflows" id="workflow-view" class="collection-page" hidden>
+          <div class="page-heading"><span class="page-glyph"><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#flow"></use></svg></span><h1>Workflows</h1></div>
+          <div class="tools-grid collection-grid">
+            <article class="full">
+              <div class="flow-selector"><label>Saved workflows<select id="flows"></select></label><button id="newflow">Create</button></div>
+              <label class="flow-name">Name<input id="flowname" value="New workflow" maxlength="160" /></label>
+              <div id="palette" aria-label="Add a step" role="group"></div>
+              <div class="flow-layout"><div class="canvas-scroll"><div id="board"><svg id="edges" aria-hidden="true"></svg></div></div>
+                <aside class="node-panel"><h2>Step settings</h2><div id="edit"></div></aside></div>
+              <div class="collection-actions"><button id="runflow" class="primary" disabled>Run</button><button id="saveflow" disabled>Save</button><span id="flow-feedback" role="status"></span></div>
+              <div class="model-notice" id="flow-model-notice" hidden><span role="status">This workflow needs a loaded local chat model.</span><button id="flow-select-model">Select model</button></div>
+            </article>
+            <article class="full"><div class="section-toolbar"><h2>Runs and schedules</h2><button id="runlist">Refresh</button></div>
+              <div class="schedule-row"><label>Repeat interval (seconds)<input id="interval" type="number" min="10" max="31536000" required value="1800" /></label><label>Send results to<select id="schedule-channel"><option value="">Workspace only</option></select></label><button id="schedule" disabled>Schedule</button></div>
+              <div id="jobs" aria-live="polite"></div></article>
+          </div>
+        </section>
+        <section data-name="Administration" data-admin hidden>
+          <div class="page-heading"><span class="page-glyph"><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#shield"></use></svg></span><h1>Administration</h1></div>
+          <div class="admin-tabs" role="tablist" aria-label="Administration">
+            <button id="admin-overview" role="tab" aria-selected="true" aria-controls="usage-panel"><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#pulse"></use></svg><span>Usage and activity</span></button>
+            <button id="loadtools" role="tab" tabindex="-1" aria-selected="false" aria-controls="permissions-panel"><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#shield"></use></svg><span>Tool permissions</span></button>
+            <button id="admin-logs" role="tab" tabindex="-1" aria-selected="false" aria-controls="logs-panel"><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#logs"></use></svg><span>Request logs</span></button>
+          </div>
+          <div class="tools-grid admin-panels">
+          <article class="full" role="tabpanel" aria-labelledby="admin-overview" id="usage-panel"><div id="metric-summary" class="metric-summary"></div><div class="button-row"><label>Time range<select id="hours">
+            <option value="24">24 hours</option><option value="168" selected>7 days</option><option value="720">30 days</option></select></label>
+            <label>Filter by user, model or application<input id="filter" /></label><button id="refresh">Refresh</button></div><div id="usage"></div><div id="activity"></div></article>
+          <article class="full" role="tabpanel" aria-labelledby="loadtools" id="permissions-panel" hidden>
+            <p>These switches enable tools. Choose how actions are approved in Settings → Agent permissions.</p>
+            <div class="permission-bar"><label class="tool-search"><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#search"></use></svg><input id="tool-search" type="search" aria-label="Search tools" placeholder="Search tools" /></label>
+              <div class="permission-actions"><span id="tool-count"></span><button id="save-tools" class="primary" disabled>Save permissions</button></div></div>
+            <div id="tool-feedback" role="status"></div><div id="tools"></div><p id="tool-empty" hidden>No matching tools</p>
+            <button id="retry-tools" hidden>Retry</button>
+          </article>
+          <article role="tabpanel" id="logs-panel" aria-labelledby="admin-logs" hidden class="full"><div class="button-row"><label>Path<input id="path" /></label><label>HTTP status<input id="code" type="number" /></label>
+            <button id="logs">View logs</button></div><div id="loglist"></div></article></div>
+        </section>
+      </main>
+    </div>
+    <dialog id="settings-dialog" class="sheet"><div class="dialog-head"><h2>Settings</h2><button class="icon-button" data-close aria-label="Close"><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#close"></use></svg></button></div>
+      <div class="settings-body">
+      <label id="model-source-field" class="setting-row" hidden><span>Model source</span><select id="model-source"><option value="local">Local model</option><option value="external">External API</option></select></label>
+      <form id="external-form" hidden><fieldset class="settings-group" id="external-fields">
+        <legend>External API</legend>
+        <label>API base URL<input id="external-url" type="url" placeholder="https://api.example.com/v1" required autocomplete="off" aria-describedby="external-url-hint" /></label>
+        <p id="external-url-hint">On a trusted LAN, you can use a private IPv4 HTTP address. HTTP sends the API key and requests without encryption.</p>
+        <label>Model ID<input id="external-id" placeholder="model-id" required maxlength="200" autocomplete="off" /></label>
+        <label>API key (optional)<input id="external-key" type="password" autocomplete="new-password" maxlength="16384" /></label>
+        <label>Context budget (tokens)<input id="external-context" type="number" value="32768" min="4096" max="2097152" required /></label>
+        <label class="access-toggle"><span>Allow this model to call workspace tools</span><input id="external-tools" type="checkbox" /></label>
+        <label class="access-toggle"><span>Enable approved image input for this API model</span><input id="external-images" type="checkbox" /></label>
+        <p>Use a Chat Completions compatible endpoint. The provider receives the conversation and any retrieved passages or tool results used in the request.</p>
+        <div class="button-row"><button class="primary" type="submit">Use external API</button><button id="external-forget" type="button" hidden>Forget connection</button></div>
+        <p id="external-status" role="status"></p>
+      </fieldset></form>
+      <form id="model-settings-form">
+        <fieldset id="model-settings" class="settings-group">
+          <legend><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#chip"></use></svg><span>Model settings</span></legend>
+          <div class="model-source-row">
+            <label>Model<select id="model"></select></label>
+            <div class="model-source-actions"><button type="button" id="model-folders" hidden>Model folders</button><button type="button" id="models">Refresh models</button></div>
+          </div>
+          <p id="model-empty" hidden>Add a folder containing model weights to get started.</p>
+          <label id="gpu-mode-field" hidden>GPU placement<select id="gpu-mode"><option value="single">Single GPU</option><option value="layer">Split layers across visible GPUs (experimental)</option></select></label>
+          <p id="gpu-placement-summary" hidden></p>
+          <section class="model-options" id="speculative-options" aria-labelledby="model-speculative-heading" hidden>
+            <h3 id="model-speculative-heading">Speculative decoding</h3>
+            <label class="access-toggle"><span id="speculative-label">Enable MTP</span><input id="speculative-decoding" type="checkbox" role="switch" aria-describedby="speculative-help" /></label>
+            <p id="speculative-help"></p>
+          </section>
+          <section class="model-options" id="model-context-options" aria-labelledby="model-context-heading" hidden>
+            <h3 id="model-context-heading">Model context</h3>
+          <label class="access-toggle"><span>Automatic context growth</span><input id="context-auto" type="checkbox" role="switch" aria-controls="context-low-row" /></label>
+          <p id="context-growth-help" hidden>Grow within the loaded model’s available context. If the backend needs a new allocation, compact the conversation or load a larger initial window yourself.</p>
+          <div class="context-bound" id="context-low-row" hidden>
+            <label for="context-minimum">Minimum window</label><output id="context-low-value" for="context-minimum"></output>
+            <input id="context-minimum" type="range" min="0" step="1" />
+          </div>
+          <div class="context-bound">
+            <label for="context-tokens">Maximum window</label><output id="context-high-value" for="context-tokens"></output>
+            <input id="context-tokens" type="range" min="0" step="1" aria-describedby="context-capacity" />
+          </div>
+          <p id="context-capacity"></p>
+          </section>
+          <fieldset class="model-options" id="memory-fields" hidden disabled>
+            <legend>Local model memory</legend>
+          <div class="memory-grid">
+            <div><label><span>RAM limit (GiB)</span><input id="ram-limit" name="ram_gib" type="range" min="0" max="0" step="any" value="0" disabled></label></div>
+            <div><label><span>VRAM limit (GiB)</span><input id="vram-limit" name="gpu_gib" type="range" min="0" max="0" step="any" value="0" disabled></label></div>
+          </div>
+          <p>GGUF limits apply to expert caches. Context and runtime buffers use additional memory.</p>
+            <p>These limits apply to all local models.</p>
+          </fieldset>
+          <div class="load-progress" hidden><span></span><progress aria-label="Model loading progress"></progress></div>
+          <div class="model-setting-actions"><span id="runtime" role="status"></span>
+            <button type="submit" id="save-model-settings" hidden>Save settings</button>
+            <button type="button" id="unloadmodel" hidden>Unload</button>
+            <button type="button" id="loadmodel" class="primary" hidden>Load model</button>
+          </div>
+          <p id="model-settings-status" role="status"></p>
+        </fieldset>
+      </form>
+      <details class="settings-group personal-pane"><summary>Cross-chat memory</summary>
+        <label class="access-toggle"><span>Remember my preferences across chats</span><input id="personal-enabled" type="checkbox"></label>
+        <p>Say “remember that…” or add a preference here. Saved preferences are used in your other chats.</p>
+        <div id="personal-notes" class="personal-list"></div>
+        <form id="personal-note-form"><label>Preference<input id="personal-note" required maxlength="512"></label>
+          <div class="button-row"><button>Save preference</button><button type="reset">Clear</button></div></form>
+      </details>
+      <details class="settings-group personal-pane"><summary>Reusable skills</summary>
+        <p>Mana selects matching skills by name and trigger. To select one explicitly, type /skill followed by its name and your request.</p>
+        <div id="personal-skills" class="personal-list"></div>
+        <form id="personal-skill-form"><label>Skill name<input id="skill-name" required maxlength="64"></label>
+          <label>When to use it<input id="skill-trigger" required maxlength="240"></label>
+          <label>Steps<textarea id="skill-steps" required maxlength="3200" rows="3"></textarea></label>
+          <label class="access-toggle"><span>Enable this skill</span><input id="skill-enabled" type="checkbox" checked></label>
+          <div class="button-row"><button>Save skill</button><button type="reset">Clear</button></div></form>
+      </details>
+      <details class="settings-group personal-pane" id="channels-panel"><summary>Messaging channels</summary>
+        <div id="channel-list" class="personal-list"></div>
+        <form id="channel-form"><label>Channel name<input id="channel-name" required maxlength="80"></label>
+          <label>Messaging service<select id="channel-provider"><option value="telegram">Telegram</option><option value="feishu">Feishu</option><option value="lark">Lark</option></select></label>
+          <label><span id="channel-recipient-label">Private chat ID</span><input id="channel-recipient" required autocomplete="off"></label>
+          <div id="lark-fields" hidden><label>App ID<input id="channel-app"></label><label>Allowed sender open ID<input id="channel-sender"></label></div>
+          <label><span id="channel-secret-label">Bot token</span><input type="password" id="channel-secret" autocomplete="new-password" required></label>
+          <label class="access-toggle"><span>Allow workspace tools for messages</span><input id="channel-tools" type="checkbox"></label>
+          <p>Use a dedicated bot and a private chat. Approve tool requests in the workspace.</p>
+          <button>Connect channel</button></form>
+      </details>
+      <fieldset class="settings-group"><legend><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#shield"></use></svg><span>Agent</span></legend>
+      <div class="setting-policy"><div><label for="permission-mode">Agent permissions</label><p id="permission-hint"></p></div><select id="permission-mode" aria-describedby="permission-hint"><option value="ask">Request approval</option><option value="auto">Approve for me</option><option value="full">Full access</option></select></div>
+      <label id="device-alert-setting" class="access-toggle" hidden><span>Notify me when the agent uses the desktop or browser in the background</span><input id="device-alerts" type="checkbox" role="switch" /></label>
+      <label class="setting-row"><span>Messages sent while busy</span><select id="delivery-default"><option value="queue">Queue for the next turn</option><option value="steer">Steer the current turn</option></select></label>
+      </fieldset><fieldset class="settings-group" id="access-settings" hidden disabled>
+        <legend><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#globe"></use></svg><span>Network access</span></legend>
+        <label class="access-toggle"><span>Allow LAN access</span><input type="checkbox" id="share-lan" role="switch" /></label>
+        <p>Open this workspace from another device on your private network.</p>
+        <div id="lan-details" class="access-details" hidden>
+          <label>Workspace addresses<textarea id="lan-urls" readonly rows="1"></textarea></label>
+          <label>LAN sign-in key<input id="lan-key" type="password" readonly autocomplete="off" /></label>
+          <div class="button-row">
+            <button type="button" id="show-lan-key">Show key</button>
+            <button type="button" id="regenerate-lan-key">Generate new key</button>
+            <button type="button" id="edit-lan-key" aria-expanded="false" aria-controls="lan-key-form">Set custom key</button>
+          </div>
+          <form id="lan-key-form" hidden>
+            <label>New LAN sign-in key<input id="custom-lan-key" type="password" autocomplete="new-password" minlength="12" maxlength="128" required aria-describedby="lan-key-hint" /></label>
+            <p id="lan-key-hint">Use 12 to 128 printable ASCII characters with no leading or trailing spaces.</p>
+            <div class="button-row"><button type="submit">Save key</button><button type="button" id="cancel-lan-key">Cancel</button></div>
+          </form>
+        </div>
+        <label class="access-toggle"><span>Enable model API</span><input type="checkbox" id="share-api" role="switch" /></label>
+        <p>Connect OpenAI-compatible clients to your loaded model. Enable LAN access to connect from another device.</p>
+        <div id="api-details" class="access-details" hidden>
+          <label>API base URLs<textarea id="api-urls" readonly rows="1"></textarea></label>
+          <label>API key<input id="api-key" type="password" readonly autocomplete="off" /></label>
+          <div class="button-row"><button type="button" id="show-api-key">Show key</button>
+            <button type="button" id="regenerate-api-key">Generate new key</button></div>
+        </div>
+        <p id="access-status" role="status"></p>
+      </fieldset>
+      <details class="settings-group" id="file-storage">
+          <summary>File storage</summary>
+          <p>Store files here to download later. To ask about a file, attach it in chat or import it into a knowledge base.</p>
+        <div class="button-row"><label class="file-pick"><span>Choose a file</span><input type="file" id="media" /></label>
+          <button type="button" id="upload">Upload</button></div>
+        <div id="files" aria-live="polite"></div>
+      </details>
+      <fieldset class="settings-group"><legend><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#chat"></use></svg><span>Conversation</span></legend><div class="setting-fields"><label>Application<input id="appname" value="studio" maxlength="100" /></label><label>Conversation ID<input id="conversation" value="default" maxlength="100"/></label></div></fieldset></div>
+      <div class="dialog-actions"><a href="/docs">API documentation</a><button id="logout" hidden>Sign out</button></div>
+    </dialog>
+  </body>
+</html>

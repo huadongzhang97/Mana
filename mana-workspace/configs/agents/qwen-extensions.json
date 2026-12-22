@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "model": {
+    "family": "qwen",
+    "format": "native-pack",
+    "path": "../../models/Qwen3.8-Flash-Next-GGUF-GSQ-RCO-Q2_0"
+  },
+  "execution": {
+    "context": 16384,
+    "cpu_threads": 16,
+    "prefix_cache": true,
+    "speculative": false
+  },
+  "commands": {
+    "unit-tests": {
+      "argv": [
+        "python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-v"
+      ],
+      "timeout_seconds": 60
+    }
+  },
+  "extensions": {
+    "documents": true,
+    "browser": {
+      "origins": [
+        "http://127.0.0.1:3000"
+      ],
+      "channel": "msedge",
+      "timeout_seconds": 30,
+      "allow_public": true
+    },
+    "mcp_servers": {
+      "microsoft_learn": {
+        "transport": "http",
+        "url": "https://learn.microsoft.com/api/mcp",
+        "protocol": "2025-06-18",
+        "allowed_tools": [
+          "microsoft_docs_search",
+          "microsoft_docs_fetch",
+          "microsoft_code_sample_search"
+        ],
+        "read_only_tools": [
+          "microsoft_docs_search",
+          "microsoft_docs_fetch",
+          "microsoft_code_sample_search"
+        ],
+        "timeout_seconds": 60
+      }
+    },
+    "ocr": true,
+    "vision": true,
+    "semantic": true,
+    "search": {
+      "provider": "bing"
+    },
+    "images": {
+      "provider": "diffusers",
+      "device": "cpu",
+      "steps": 15
+    }
+  }
+}
