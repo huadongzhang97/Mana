@@ -1,4 +1,5 @@
 #include "device_route.h"
+#include "pinning.h"
 #include "ggml-cuda/common.cuh"
 #include "ggml-backend-impl.h"
 #include "ggml-cuda.h"
@@ -33,7 +34,9 @@ int main(int argc,char**argv){try{
 #else
  if(posix_memalign((void**)&host,4096,extent))throw std::bad_alloc();
 #endif
- if(!host)throw std::bad_alloc();check(cudaHostRegister(host,extent,cudaHostRegisterPortable|cudaHostRegisterReadOnly));
+ if(!host)throw std::bad_alloc();
+ const char *error = nullptr;
+ if(!mana_engine41_pin_host(host,extent,&error))throw std::runtime_error(error ? error : "host registration failed");
  std::vector<const void*> ptrs(layers*experts*3);for(size_t i=0;i<extent;++i)host[i]=(char)((i*13+i/2048*17)%251);
  for(size_t key=0;key<ptrs.size();++key)if(!mana_engine41_device_pointer(host+key*2048+32,&ptrs[key]))throw std::runtime_error("mapped pointer");
  for(int p=0;p<3;++p)check(cudaMalloc(&banks[p],slots*stride[p]));

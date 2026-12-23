@@ -7,6 +7,7 @@
 #include "fixed_selector.h"
 #include "hybrid.h"
 #include "device_route.h"
+#include "pinning.h"
 #include <cstdio>
 #include "pager.h"
 #include "ggml-impl.h"
@@ -46,8 +47,6 @@ namespace {
 using pool = mana_engine_storage::pool;
 std::shared_ptr<mana_engine_storage::controller> storage_control;
 extern "C" void mana_engine41_profiler_toggle(bool);
-extern "C" bool mana_engine41_pin_host(void *,size_t);
-extern "C" void mana_engine41_unpin_host(void *);
 std::atomic<size_t> pin_limit{0},pin_ceiling{0},pin_bytes{0};
 std::atomic<uint64_t> pin_failures{0},pin_promotions{0},pin_promotion_bytes{0},pin_promotion_ns{0};
 std::atomic<size_t> live_read_bytes{0},peak_read_bytes{0};

@@ -10,6 +10,7 @@
 #include <unordered_set>
 #include "hybrid.h"
 #include "device_route.h"
+#include "pinning.h"
 #include <cstdio>
 #include "pager.h"
 #include "ggml-impl.h"
@@ -49,8 +50,6 @@ namespace {
 using pool = mana_engine_storage::pool;
 std::shared_ptr<mana_engine_storage::controller> storage_control;
 extern "C" void mana_engine41_profiler_toggle(bool);
-extern "C" bool mana_engine41_pin_host(void *,size_t);
-extern "C" void mana_engine41_unpin_host(void *);
 std::atomic<size_t> pin_limit{0},pin_ceiling{0},pin_bytes{0};
 std::atomic<uint64_t> pin_failures{0},pin_promotions{0},pin_promotion_bytes{0},pin_promotion_ns{0};
 std::atomic<size_t> live_read_bytes{0},peak_read_bytes{0};
@@ -92,7 +91,13 @@ struct expert_arena {
     void erase_free(std::map<size_t,size_t>::iterator it){size_index.erase({it->second,it->first});free_ranges.erase(it);}
     explicit expert_arena(size_t n):bytes(n){
         base=allocate_aligned(n);if(!base)throw std::bad_alloc();
-        if(!mana_engine41_pin_host(base,n)){free_aligned(base);base=nullptr;throw std::runtime_error("expert arena registration failed");}
+        const char *error = nullptr;
+        if (!mana_engine41_pin_host(base, n, &error)) {
+            free_aligned(base);
+            base = nullptr;
+            throw std::runtime_error("expert arena registration failed (" + std::to_string(n) +
+                                     " bytes): " + (error ? error : "unknown CUDA error"));
+        }
         const void*alias=nullptr;
         if(!mana_engine41_device_pointer(base,&alias)){mana_engine41_unpin_host(base);free_aligned(base);base=nullptr;throw std::runtime_error("expert arena mapping failed");}
         mapped=(const uint8_t*)alias;add_free(0,n);
