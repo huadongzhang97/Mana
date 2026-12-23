@@ -49,3 +49,10 @@ Mana 利用 SSD、系统内存和显存协同运行混合专家模型。你可�
 本地推理需配备兼容的硬件、CUDA 和 C++ 构建工具。详见[硬件和构建](mana-engine/docs/build.md)、[模型支持](mana-engine/docs/models.md)与[工作台安装](mana-workspace/docs/build.md)。
 
 [贡献指南](CONTRIBUTING.md) · [Apache-2.0 许可证](LICENSE) · [署名说明](NOTICE)
+
+<a href="https://www.realworldlabs.com/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/realworld-labs-white.svg">
+    <img src="docs/brand/realworld-labs.png" width="192" alt="Realworld Labs">
+  </picture>
+</a>

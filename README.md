@@ -63,3 +63,10 @@ See [hardware and builds](mana-engine/docs/build.md), [models](mana-engine/docs/
 and [workspace setup](mana-workspace/docs/build.md).
 
 [Contributing](CONTRIBUTING.md) · [Apache-2.0](LICENSE) · [Notices](NOTICE)
+
+<a href="https://www.realworldlabs.com/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/realworld-labs-white.svg">
+    <img src="docs/brand/realworld-labs.png" width="192" alt="Realworld Labs">
+  </picture>
+</a>
