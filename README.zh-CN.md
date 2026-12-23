@@ -52,7 +52,7 @@ Mana 利用 SSD、系统内存和显存协同运行混合专家模型。你可�
 
 <a href="https://www.realworldlabs.com/">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/realworld-labs-white.svg">
-    <img src="docs/brand/realworld-labs.png" width="192" alt="Realworld Labs">
+    <source media="(prefers-color-scheme: dark)" srcset="mana-workspace/docs/brand/realworld-labs-white.svg">
+    <img src="mana-workspace/docs/brand/realworld-labs.png" width="192" alt="Realworld Labs">
   </picture>
 </a>

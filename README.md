@@ -66,7 +66,7 @@ and [workspace setup](mana-workspace/docs/build.md).
 
 <a href="https://www.realworldlabs.com/">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/realworld-labs-white.svg">
-    <img src="docs/brand/realworld-labs.png" width="192" alt="Realworld Labs">
+    <source media="(prefers-color-scheme: dark)" srcset="mana-workspace/docs/brand/realworld-labs-white.svg">
+    <img src="mana-workspace/docs/brand/realworld-labs.png" width="192" alt="Realworld Labs">
   </picture>
 </a>
