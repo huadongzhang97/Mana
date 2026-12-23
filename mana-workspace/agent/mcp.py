@@ -17,7 +17,7 @@ class MCPClient:
 
     def meta(self):
         return {'io.modelcontextprotocol/protocolVersion':MODERN,
-                'io.modelcontextprotocol/clientInfo':dict(name='mana-agent',version='0.1.0'),
+                'io.modelcontextprotocol/clientInfo':dict(name='mana-agent',version='0.1.1'),
                 'io.modelcontextprotocol/clientCapabilities':{}}
 
     def _connect(self):
@@ -34,7 +34,7 @@ class MCPClient:
                 if requested==MODERN:raise
         version=requested if requested in LEGACY else LEGACY[0]
         response=self.rpc.request('initialize',dict(protocolVersion=version,capabilities={},
-            clientInfo=dict(name='mana-agent',version='0.1.0')),self.config['timeout_seconds'])
+            clientInfo=dict(name='mana-agent',version='0.1.1')),self.config['timeout_seconds'])
         self.version=response.get('protocolVersion')
         if self.version not in LEGACY:raise ValueError('unsupported MCP protocol version')
         self.rpc.notify('notifications/initialized',timeout=self.config['timeout_seconds'])

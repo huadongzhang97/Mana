@@ -30,7 +30,7 @@ mana-engine --help
 | Python | 64 位 Python 3.9+，包含 pip 和 venv |
 | C++ 工具链 | Windows 安装 Visual Studio 2022 的“使用 C++ 的桌面开发”和 Windows SDK。Linux 安装与 CUDA 兼容的 GCC/G++。 |
 
-在同一虚拟环境中构建并检查 Qwen4 后端：
+在同一虚拟环境中构建并检查 Qwen4 后端。构建时会复用已有的 CMake 和 Ninja，缺少的工具会自动下载到 Mana 专用的构建环境。如需只检查环境而不安装任何工具，运行 `mana-engine setup --model qwen4 --check`。
 
 ```sh
 mana-engine setup --model qwen4

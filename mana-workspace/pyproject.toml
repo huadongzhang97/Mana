@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mana-workspace"
-version = "0.1.0"
+version = "0.1.1"
 description = "Mana for personal AI agents and SSD-backed local model inference"
 readme = "README.md"
 license = "Apache-2.0"
@@ -13,7 +13,7 @@ license-files = [
 ]
 requires-python = ">=3.9"
 dependencies = [
-    "mana-engine[prepare]==0.1.0",
+    "mana-engine[prepare]==0.1.1",
     "tokenizers>=0.20,<0.23",
     "fastapi>=0.115,<1",
     "pydantic>=2.6,<3",
@@ -34,11 +34,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-qwen = ["mana-engine[qwen]==0.1.0"]
-minimax = ["mana-engine[minimax]==0.1.0"]
-deepseek = ["mana-engine[deepseek]==0.1.0"]
-deepseek41 = ["mana-engine[deepseek41]==0.1.0"]
-hf = ["mana-engine[hf]==0.1.0"]
+qwen = ["mana-engine[qwen]==0.1.1"]
+minimax = ["mana-engine[minimax]==0.1.1"]
+deepseek = ["mana-engine[deepseek]==0.1.1"]
+deepseek41 = ["mana-engine[deepseek41]==0.1.1"]
+hf = ["mana-engine[hf]==0.1.1"]
 research = ["matplotlib>=3.7,<4"]
 agent = []
 agent-perception = ["rapidocr-onnxruntime>=1.4.4,<2", "onnxruntime>=1.19,<2", "pypdfium2>=4.30,<5", "torch>=2.5,<2.9", "transformers>=4.57,<4.58", "huggingface-hub>=0.34,<1", "Pillow>=10,<12"]

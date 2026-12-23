@@ -2,7 +2,7 @@
 
 Use a fresh virtual environment with Python 3.9 or later. The distribution
 `mana-workspace` provides the `mana` command and Python module. It requires
-`mana-engine==0.1.0`. Install the workspace and engine in the same environment.
+`mana-engine==0.1.1`. Install the workspace and engine in the same environment.
 
 ## One-step installation
 
@@ -21,6 +21,12 @@ using the commands below.
 
 ## Manual installation
 
+The model library and `mana setup --model qwen4` use the same dependency manager.
+It checks the CUDA and C++ toolchains first, then installs any required CMake
+and Ninja tools under the engine runtime root. Use `mana setup --check --model qwen4`
+to check prerequisites without installing anything. For offline builds,
+preinstall the tools in your active environment with `python -m pip install "cmake>=3.24,<4" "ninja>=1.11"`.
+
 From `mana-workspace/`, install both packages in one transaction.
 
 ```sh
@@ -32,7 +38,7 @@ mana platform
 A wheel installation needs no Mana Engine checkout. Put both wheels in a directory and run
 
 ```sh
-python -m pip install ./mana_engine-0.1.0-py3-none-any.whl ./mana_workspace-0.1.0-py3-none-any.whl
+python -m pip install ./mana_engine-0.1.1-py3-none-any.whl ./mana_workspace-0.1.1-py3-none-any.whl
 ```
 
 For an offline install, also supply wheels for the third-party dependencies and add

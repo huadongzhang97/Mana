@@ -14,6 +14,13 @@ A developer installation with `python -m pip install -e .` also works.
 
 ## Dependency manager
 
+For GGUF and other builds that use CMake, model setup checks for CMake 3.24+
+and Ninja after checking CUDA and the host compiler. It installs missing or
+unusable tools in a private venv under `.mana_engine/build-tools/` in the
+runtime root. Only the build processes use its PATH. No administrator access
+is needed for this step. `--check` reports missing tools without installing them.
+For offline builds, install the tools ahead of time in the active environment.
+
 Run `mana-engine setup` from an installed checkout or wheel to add missing Jinja2, regex and Safetensors packages under the runtime root. The model-specific command installs its own prerequisites, so a separate basic setup is optional.
 
 | Command | Scope |
@@ -89,7 +96,7 @@ is required.
 
 ## Linux and WSL2
 
-Use a CUDA-capable NVIDIA GPU, GCC/G++, CMake, Ninja and a CUDA toolkit
+Use a CUDA-capable NVIDIA GPU, GCC/G++ and a CUDA toolkit
 compatible with your driver and host compiler. The HF persistent decoder uses
 `cudaGetDriverEntryPointByVersion` and requires toolkit headers with this API. The local Ubuntu 24.04 / RTX 3090 build used
 GCC 12 and CUDA 12.6 for these extensions. Install a CUDA-enabled PyTorch in
@@ -170,7 +177,7 @@ build host. For other hardware, use the source installer. In an activated
 Python environment, run the following from the extracted directory.
 
 ```sh
-python -m pip install "./mana_engine-0.1.0-py3-none-any.whl[runtime]"
+python -m pip install "./mana_engine-0.1.1-py3-none-any.whl[runtime]"
 ```
 
 The `runtime` extra installs the lightweight dependencies for all profiles.
@@ -197,7 +204,7 @@ Use `mana-engine setup --all` or the scripts above to populate the runtime first
 
 ```sh
 python -m build
-python -m mana_engine.release --output dist --wheel dist/mana_engine-0.1.0-py3-none-any.whl --cuda-libs /path/to/runtime-libraries
+python -m mana_engine.release --output dist --wheel dist/mana_engine-0.1.1-py3-none-any.whl --cuda-libs /path/to/runtime-libraries
 ```
 
 On Windows, supply the CUDA 12 DLL folder containing cudart, cublas and

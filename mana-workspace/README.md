@@ -25,6 +25,7 @@ automatically. For hosted or LAN models, [connect an external API](#external-mod
 ### Run a local model
 
 Local inference requires an NVIDIA driver, CUDA Toolkit and C++ build tools.
+The model library and `mana setup` install missing CMake and Ninja tools on demand.
 Select a model in the library to build its backend, or run `mana setup --model qwen4`
 to build the Qwen4 backend ahead of time and `mana doctor --model qwen4` to check it.
 Download model weights separately. See [local builds and prerequisites](docs/build.md).

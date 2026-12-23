@@ -21,7 +21,9 @@ mana platform
 
 ### 运行本地模型
 
-本地推理需要 NVIDIA 驱动、CUDA Toolkit 和 C++ 工具链。在模型库按需安装后端，或运行 `mana setup --model qwen4` 提前构建 Qwen4 后端，再用 `mana doctor --model qwen4` 检查。模型权重需另行准备，详见[安装与构建](docs/build.md)。
+本地推理需要 NVIDIA 驱动、CUDA Toolkit 和 C++ 工具链。模型库和 `mana setup` 会按需安装缺少的 CMake 和 Ninja。
+
+在模型库按需安装后端，或运行 `mana setup --model qwen4` 提前构建 Qwen4 后端，再用 `mana doctor --model qwen4` 检查。模型权重需另行准备，详见[安装与构建](docs/build.md)。
 
 1. 在「设置 → 模型设置 → 模型文件夹」添加本地模型目录。
 2. 在模型库加载已有权重或下载指定版本。[模型与内存设置](docs/models.md)列出了可用格式。

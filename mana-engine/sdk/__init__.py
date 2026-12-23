@@ -1,7 +1,7 @@
 """Mana Engine local inference SDK."""
 from pathlib import Path
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 # Source modules are flat in this checkout. Wheels place them under mana_engine/.
 _checkout = Path(__file__).resolve().parents[1]

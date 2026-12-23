@@ -183,7 +183,26 @@ def inspect(python=None, arch=None):
             "cpu": cpu_level(flags), "cpu_target": cpu_target(flags), "features": flags}
 
 
-def toolchain(info, need_cmake, need_cuda=True, *, extensions=False, handoff=False):
+def build_tool_bin():
+    from mana_engine import layout
+    return layout.runtime_path(".mana_engine", "build-tools", sys.platform + "-" + sys.implementation.cache_tag,
+                               "Scripts" if os.name == "nt" else "bin")
+
+
+def _build_tools(path):
+    tools, missing = {}, []
+    for name, package in (("cmake", "cmake>=3.24,<4"), ("ninja", "ninja>=1.11")):
+        exe = shutil.which(name, path=path)
+        line = _output([exe, "--version"]).splitlines()[:1] if exe else []
+        version = re.match(r"(?:cmake version )?(\d+)\.(\d+)", line[0]) if line else None
+        if not version or (name == "cmake" and tuple(map(int, version.groups())) < (3, 24)):
+            missing.append(package)
+        else:
+            tools[name] = [exe, line]
+    return tools, missing
+
+
+def toolchain(info, need_cmake, need_cuda=True, *, extensions=False, handoff=False, install_tools=None):
     """Return a signature for cache reuse and a child-only environment override."""
     signature, env = {}, {}
     if need_cuda:
@@ -229,12 +248,18 @@ def toolchain(info, need_cmake, need_cuda=True, *, extensions=False, handoff=Fal
                 raise RuntimeError(f"Missing {name}. Install build-essential or set CC, CXX and CUDAHOSTCXX.")
             signature[name] = [path, _output([path,"--version"]).splitlines()[:1]]
     if need_cmake:
-        for name in ("cmake", "ninja"):
-            path = shutil.which(name)
-            if not path:
-                raise RuntimeError("Install CMake 3.24+ and Ninja (e.g. python -m pip install cmake ninja).")
-            version = _output([path, "--version"]).splitlines()
-            signature[name] = [path, version[:1]]
-            if name == "cmake" and (not version or tuple(map(int,version[0].split()[-1].split(".")[:2])) < (3,24)):
-                raise RuntimeError("Mana Engine requires CMake 3.24 or newer.")
+        path = env.get("PATH", os.environ.get("PATH", ""))
+        tools, missing = _build_tools(path)
+        if missing:
+            # The managed Python must only be on PATH for native build children.
+            path = str(build_tool_bin()) + os.pathsep + path
+            tools, missing = _build_tools(path)
+            if missing and install_tools:
+                install_tools(missing)
+                tools, missing = _build_tools(path)
+            if missing:
+                raise RuntimeError("Missing or unusable build tools: " + ", ".join(missing) +
+                                   ". Run setup with the model selected and without --check to install them.")
+            env["PATH"] = path
+        signature.update(tools)
     return signature, env

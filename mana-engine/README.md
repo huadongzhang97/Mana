@@ -30,7 +30,10 @@ This example uses **Qwen4-35B-A3B GGUF**. Download the weights separately and pu
 | Python | 64-bit Python 3.9+ with pip and venv |
 | C++ toolchain | Windows: Visual Studio 2022 with Desktop development with C++ and Windows SDK. Linux: GCC/G++ compatible with CUDA. |
 
-Build and check the Qwen4 backend in the same virtual environment.
+Build and check the Qwen4 backend in the same virtual environment. Setup reuses
+working CMake and Ninja installations and downloads missing tools into Mana's
+private build environment. Run `mana-engine setup --model qwen4 --check`
+to inspect prerequisites without installing anything.
 
 ```sh
 mana-engine setup --model qwen4

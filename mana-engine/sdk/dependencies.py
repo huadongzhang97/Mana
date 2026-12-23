@@ -492,7 +492,23 @@ def _save_cache(part, host, signature, inputs):
     tmp.replace(cache)
 
 
-def _plan(parts, host, required, python):
+def _install_build_tools(packages, log, progress):
+    """Keep pip-installed build tools separate from both launcher and inference Python."""
+    progress("build-tools")
+    directory = hardware.build_tool_bin()
+    python = directory / ("python.exe" if os.name == "nt" else "python")
+    try:
+        if not (directory / ("pip.exe" if os.name == "nt" else "pip")).is_file():
+            _run([_python(), "-I", "-m", "venv", str(directory.parent)], log)
+        _run([str(python), "-I", "-m", "pip", "--isolated", "install", "--disable-pip-version-check",
+              "--only-binary=:all:", "--force-reinstall", *packages], log)
+    except (OSError, RuntimeError) as exc:
+        command = "python -m pip install " + " ".join(f'"{p}"' for p in packages)
+        raise RuntimeError(f"Could not install build tools. Check Python venv and network access, "
+                           f"or run {command} in your active environment. {exc}") from exc
+
+
+def _plan(parts, host, required, python, *, install_tools=None):
     """Revalidate source-built components. Bundled workers don't require a compiler."""
     errors = {p: required[p] for p in parts if p in required}
     if not parts:
@@ -506,7 +522,7 @@ def _plan(parts, host, required, python):
         subset = [p for p in parts if (p in PROFILES) == profile]
         if not subset:
             continue
-        tools, env = hardware.toolchain(host, profile or "minimax" in subset,
+        tools, env = hardware.toolchain(host, profile or "minimax" in subset, install_tools=install_tools,
                                         extensions=not profile, handoff="decode_runtime" in subset)
         if not profile and needs_torch(subset):
             versions = probe((), python)
@@ -584,14 +600,18 @@ def setup(parts, progress=lambda stage: None, arch=None, *, applicable=False):
         raise RuntimeError("MANA_ENGINE_CUDA_ARCH does not match the first visible GPU. "
                            "Remove the override or select the target with CUDA_VISIBLE_DEVICES.")
     with _exclusive() as root, (root / "setup.log").open("ab") as log:
+        def install_tools(packages):
+            _install_build_tools(packages, log, progress)
+
         progress("checking")
         required = missing(parts, verify=True)
         if parts and not host["gpu"] and not arch:
             hardware.cuda_arch(gpu={})
         if set(parts) & set(required) & set(PROFILES):
-            hardware.toolchain(host, True)
+            hardware.toolchain(host, True, install_tools=install_tools)
         if set(parts) & set(required) & set(PRODUCTS):
-            hardware.toolchain(host, "minimax" in parts, extensions=True, handoff="decode_runtime" in parts)
+            hardware.toolchain(host, "minimax" in parts, extensions=True, handoff="decode_runtime" in parts,
+                               install_tools=install_tools)
         if not needs_torch(parts) or set(PROFILES).intersection(parts) or (not frozen() and not has_managed()):
             packages = [BASIC[name] for name in BASIC if name in required]
             if packages:
@@ -605,7 +625,7 @@ def setup(parts, progress=lambda stage: None, arch=None, *, applicable=False):
                 layout.activate_packages()
                 importlib.invalidate_caches()
         python = _prepare_python(log, progress, arch) if needs_torch(parts) else None
-        pending, options, signatures = _plan(parts, host, required, python)
+        pending, options, signatures = _plan(parts, host, required, python, install_tools=install_tools)
         todo = [p for p in parts if p in pending]
         for part in todo:
             progress(part)

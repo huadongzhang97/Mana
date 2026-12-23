@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from mana_engine import dependencies as deps, hardware as hw, layout
 
@@ -47,6 +47,53 @@ class HardwareTests(unittest.TestCase):
             deps._enable_local_tools()
             deps._enable_local_tools()
             self.assertEqual(os.environ["PATH"].split(os.pathsep), [str(Path(sys.executable).parent), "system"])
+
+    def test_build_tool_versions_and_unusable_executables(self):
+        with patch.object(hw.shutil, "which", side_effect=lambda name, path: name), \
+             patch.object(hw, "_output", side_effect=["cmake version 3.23.5", "1.11.1",
+                                                       "cmake version 4.0.1", "", "invalid", "1.13.2"]):
+            self.assertEqual(hw._build_tools("current")[1], ["cmake>=3.24,<4"])
+            self.assertEqual(hw._build_tools("current")[1], ["ninja>=1.11"])
+            self.assertEqual(hw._build_tools("current")[1], ["cmake>=3.24,<4"])
+
+    def test_only_setup_installs_missing_tools_and_reuses_them(self):
+        tools = {"cmake": ["system/cmake", ["cmake version 3.28.3"]]}
+        install = Mock()
+        def lookup(path):
+            if install.called and path.split(os.pathsep)[0] == "private":
+                return dict(tools, ninja=["private/ninja", ["1.13.2"]]), []
+            return tools, ["ninja>=1.11"]
+
+        with patch.object(hw, "os", name="posix", pathsep=os.pathsep, environ={"PATH": "system"}), \
+             patch.object(hw, "linux_compilers", return_value=("gcc", "g++", "g++")), \
+             patch.object(hw.shutil, "which", side_effect=lambda name: name), \
+             patch.object(hw, "_output", return_value="compiler"), \
+             patch.object(hw, "build_tool_bin", return_value=Path("private")), \
+             patch.object(hw, "_build_tools", side_effect=lookup):
+            with self.assertRaisesRegex(RuntimeError, "ninja"):
+                hw.toolchain(self.host, True, need_cuda=False)
+            hw.toolchain(self.host, False, need_cuda=False, install_tools=install)
+            install.assert_not_called()
+            result = hw.toolchain(self.host, True, need_cuda=False, install_tools=install)
+            self.assertEqual(result, hw.toolchain(self.host, True, need_cuda=False))
+            self.assertEqual(result[1]["PATH"], "private" + os.pathsep + "system")
+            self.assertEqual(hw.os.environ["PATH"], "system")
+            install.assert_called_once_with(["ninja>=1.11"])
+
+    def test_install_tools_private_venv_and_manual_fallback(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(layout, "RUNTIME_ROOT", Path(folder)), \
+             patch.object(deps, "_run") as run:
+            stages = []
+            deps._install_build_tools(["ninja>=1.11"], None, stages.append)
+            create, install = [call.args[0] for call in run.call_args_list]
+            self.assertEqual(stages, ["build-tools"])
+            self.assertEqual(create[-2:], ["venv", str(hw.build_tool_bin().parent)])
+            self.assertEqual(Path(install[0]).parent, hw.build_tool_bin())
+            self.assertIn("--only-binary=:all:", install)
+            self.assertEqual(install[-1], "ninja>=1.11")
+            run.side_effect = RuntimeError("offline")
+            with self.assertRaisesRegex(RuntimeError, 'python -m pip install "ninja>=1.11"'):
+                deps._install_build_tools(["ninja>=1.11"], None, stages.append)
 
     def test_all_skipped_is_not_ready(self):
         with patch.object(hw, "inspect", return_value=dict(self.host, machine="other")), \

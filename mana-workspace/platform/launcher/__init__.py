@@ -1,7 +1,7 @@
 """Mana workspace and agent platform, powered by Mana Engine."""
 from pathlib import Path
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 # The distribution maps independent source directories into a single package.
 # Keep development imports identical when launched directly from a checkout.

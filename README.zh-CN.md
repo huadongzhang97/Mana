@@ -42,7 +42,7 @@ mana-engine --help
 
 在**模型库 → 存储管理**中校验下载并清理托管副本。切换到其他 API 连接后，发送历史前会先确认。定时工作流独立保留绑定的 API 连接。
 
-本地推理需配备兼容的硬件、CUDA 和 C++ 构建工具。详见[硬件和构建](mana-engine/docs/build.md)、[模型支持](mana-engine/docs/models.md)与[工作台安装](mana-workspace/docs/build.md)。
+本地推理需配备兼容的硬件、CUDA 和 C++ 构建工具。构建后端时，Mana 会按需自动安装缺少的 CMake 和 Ninja。详见[硬件和构建](mana-engine/docs/build.md)、[模型支持](mana-engine/docs/models.md)与[工作台安装](mana-workspace/docs/build.md)。
 
 ## 社区模型
 

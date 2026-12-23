@@ -54,6 +54,7 @@ test sends a short prompt and may incur charges. See
 Use **Model library → Storage** to verify downloads and clean up managed copies. Chat asks before sharing history with a different API connection. Scheduled workflows retain their selected API connection independently.
 
 Local inference requires compatible hardware, CUDA and C++ build tools.
+Mana installs missing CMake and Ninja tools when you build a backend that needs them.
 See [hardware and builds](mana-engine/docs/build.md), [models](mana-engine/docs/models.md)
 and [workspace setup](mana-workspace/docs/build.md).
 
