@@ -10,34 +10,29 @@ Mana uses SSD storage, system RAM and GPU memory together to run large
 mixture-of-experts models on a personal computer. Use the workspace for chat,
 tools and workflows, or embed the inference engine in your own application.
 
-![Mana model library](mana-workspace/docs/brand/library.png)
-
-| Component | Install from source | Python import | Command |
-| --- | --- | --- | --- |
-| [Mana Workspace](mana-workspace/README.md) | `python install.py` | `mana` | `mana platform` |
-| [Mana Engine](mana-engine/README.md) | `python install.py engine --no-build` | `mana_engine` | `mana-engine --help` |
-
 ## Get started
 
-From the repository root, use 64-bit Python 3.9 or newer with pip and venv.
-The workspace installer includes the matching local engine. The engine
-installer works independently. Neither installer downloads model weights.
+Install and start [Mana Workspace](https://pypi.org/project/mana-workspace/) in a virtual environment with 64-bit Python 3.9 or newer.
 
-| Goal | Windows PowerShell | Linux |
-| --- | --- | --- |
-| Install and open the workspace | `.\install.ps1` | `bash install.sh` |
-| Open it again | `.\.venv-mana\Scripts\mana.exe platform` | `.venv-mana/bin/mana platform` |
-| Build the engine alone for Qwen4 | `.\install.ps1 engine --model qwen4` | `bash install.sh engine --model qwen4` |
-| Check the engine | `.\.venv-mana-engine\Scripts\mana-engine.exe doctor --model qwen4` | `.venv-mana-engine/bin/mana-engine doctor --model qwen4` |
+```sh
+python -m pip install mana-workspace
+mana platform
+```
 
-Use `--dry-run` to preview either installation or `--no-start` to install the
-workspace without opening it. On WSL with a checkout under `/mnt/`, use the
-environment path printed by the installer. Each directory also has its own
-installer, build metadata, tests and bilingual guide.
+Open the local URL printed in the terminal. The workspace installs the matching
+Mana Engine automatically. You can connect an external API right away or use the
+model library to download weights and set up local inference.
 
-## Community checkpoints
+**Only need the inference engine?** Install [Mana Engine](https://pypi.org/project/mana-engine/) on its own.
 
-In **Model library → Import a community model**, add a local folder or enter a public Hugging Face `owner/model`. Mana identifies the backend from GGUF metadata or an indexed Safetensors checkpoint. A fine-tune or merged LoRA can use the same path as its base model when the architecture, tensor layout and encoding match. Use one folder per variant. See [import and Prepare](mana-workspace/README.md#community-models) and [engine detection](mana-engine/README.md#identify-a-checkpoint).
+```sh
+python -m pip install mana-engine
+mana-engine --help
+```
+
+[Workspace guide](mana-workspace/README.md) · [Engine guide](mana-engine/README.md)
+
+![Mana model library](mana-workspace/docs/brand/library.png)
 
 ## First run
 
@@ -61,6 +56,26 @@ Use **Model library → Storage** to verify downloads and clean up managed copie
 Local inference requires compatible hardware, CUDA and C++ build tools.
 See [hardware and builds](mana-engine/docs/build.md), [models](mana-engine/docs/models.md)
 and [workspace setup](mana-workspace/docs/build.md).
+
+## Community checkpoints
+
+In **Model library → Import a community model**, add a local folder or enter a public Hugging Face `owner/model`. Mana identifies the backend from GGUF metadata or an indexed Safetensors checkpoint. A fine-tune or merged LoRA can use the same path as its base model when the architecture, tensor layout and encoding match. Use one folder per variant. See [import and Prepare](mana-workspace/README.md#community-models) and [engine detection](mana-engine/README.md#identify-a-checkpoint).
+
+## Install from source
+
+If you cloned the repository, run the scripts below from its root. They create a virtual environment using 64-bit Python 3.9+ with pip and venv.
+
+| Goal | Windows PowerShell | Linux |
+| --- | --- | --- |
+| Install and open the workspace | `.\install.ps1` | `bash install.sh` |
+| Open it again | `.\.venv-mana\Scripts\mana.exe platform` | `.venv-mana/bin/mana platform` |
+| Build the engine alone for Qwen4 | `.\install.ps1 engine --model qwen4` | `bash install.sh engine --model qwen4` |
+| Check the engine | `.\.venv-mana-engine\Scripts\mana-engine.exe doctor --model qwen4` | `.venv-mana-engine/bin/mana-engine doctor --model qwen4` |
+
+Use `--dry-run` to preview either installation or `--no-start` to install the
+workspace without opening it. On WSL with a checkout under `/mnt/`, use the
+environment path printed by the installer. Each directory also has its own
+installer, build metadata, tests and bilingual guide.
 
 [Contributing](CONTRIBUTING.md) · [Apache-2.0](LICENSE) · [Notices](NOTICE)
 

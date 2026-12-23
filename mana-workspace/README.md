@@ -8,29 +8,26 @@ Mana Workspace is a personal AI workspace for Windows and Linux. Chat with a mod
 give an agent access to a project folder, search your documents and run
 workflows. [Mana Engine](docs/engine.md) handles local inference across SSD, RAM and GPU memory.
 
-![Mana model library with available models and download options](docs/brand/library.png)
-
 ## Open the workspace
 
-Run the installer from the `mana-workspace/` directory with 64-bit Python 3.9+,
-pip and venv. It creates a virtual environment, installs Mana with its
-platform and agent dependencies, and starts the local workspace.
+Install [Mana Workspace from PyPI](https://pypi.org/project/mana-workspace/) in a virtual environment with 64-bit Python 3.9 or newer.
 
-| Platform | Install and start | Start later |
-| --- | --- | --- |
-| Windows PowerShell | `.\install.ps1` | `.\.venv-mana\Scripts\mana.exe platform` |
-| Linux | `bash install.sh` | `.venv-mana/bin/mana platform` |
+```sh
+python -m pip install mana-workspace
+mana platform
+```
 
-The installer uses the bundled `../mana-engine` sources. For a separate
-installation, pass a trusted source directory or wheel with `--engine PATH`.
-Use `--no-start` for installation only. On WSL under `/mnt/`, the default
-environment is `~/.local/share/mana/.venv-mana`.
+Open the local URL printed in the terminal. The matching Mana Engine is installed
+automatically. For hosted or LAN models, [connect an external API](#external-models).
 
-Open the local URL printed in the terminal. For local inference, install the
-NVIDIA driver, CUDA Toolkit and C++ tools. Select a model in the library to
-set up its Mana Engine backend, or add `--model qwen4` to the installer. Mana Engine selects
-the GPU target and CPU instructions and reuses compatible builds. See
-[local builds and prerequisites](docs/build.md). Model weights are separate.
+![Mana model library with available models and download options](docs/brand/library.png)
+
+### Run a local model
+
+Local inference requires an NVIDIA driver, CUDA Toolkit and C++ build tools.
+Select a model in the library to build its backend, or run `mana setup --model qwen4`
+to build the Qwen4 backend ahead of time and `mana doctor --model qwen4` to check it.
+Download model weights separately. See [local builds and prerequisites](docs/build.md).
 
 1. Open **Settings → Model settings → Model folders** and add a directory.
 2. In **Model library**, load a checkpoint or download a variant. See
@@ -148,20 +145,23 @@ files and target before loading. To reuse downloaded files, put the MTP
 GGUF or the matching EAGLE3 / DFlash `config.json` and `model.safetensors`
 in `.drafts/<checkpoint>/<draft kind>/` under a library folder and refresh.
 
-## Install with Python
+## Install from source
 
-The Python distribution is `mana-workspace`. Use `mana` for the command line
-and `import mana` in Python. Version 0.1.0 depends on `mana-engine==0.1.0`.
-Put both wheels in one directory and activate a fresh virtual environment.
+Run the installer from the `mana-workspace/` directory with 64-bit Python 3.9+,
+pip and venv. It creates a virtual environment, installs Mana with its
+platform and agent dependencies, and starts the local workspace.
 
-```sh
-python -m pip install ./mana_engine-0.1.0-py3-none-any.whl ./mana_workspace-0.1.0-py3-none-any.whl
-mana platform
-```
+| Platform | Install and start | Start later |
+| --- | --- | --- |
+| Windows PowerShell | `.\install.ps1` | `.\.venv-mana\Scripts\mana.exe platform` |
+| Linux | `bash install.sh` | `.venv-mana/bin/mana platform` |
 
-For a source install, see [installation and packaging](docs/build.md).
-Use `mana setup --model qwen4` to build the local Qwen4 worker, followed
-by `mana doctor --model qwen4`. Some original-weight paths require an additional Python environment.
+The installer uses the bundled `../mana-engine` sources. For a separate
+installation, pass a trusted source directory or wheel with `--engine PATH`.
+Use `--no-start` for installation only. On WSL under `/mnt/`, the default
+environment is `~/.local/share/mana/.venv-mana`.
+
+## Guides
 
 | Goal | Entry point |
 |---|---|

@@ -8,12 +8,16 @@ Mana Engine keeps model weights on your SSD and caches experts in RAM and VRAM. 
 
 Mana Engine works on its own. **Mana Workspace** uses Mana Engine for local inference and adds a model library, chat, agent tools and workflows.
 
-## How Mana Engine uses your hardware
+## Install from PyPI
 
-- **Three storage tiers.** Set separate RAM and VRAM budgets for expert weights or let Mana Engine size the caches. Mana Engine reads independent ranges concurrently. Requests for the same data share a single read while it is in flight.
-- **Long prompts.** On supported paths, Mana Engine groups layers so multiple chunks of a prompt can reuse the same weights. During prefill, it borrows space from the GPU decode cache for weights and intermediate activations, then returns it for generation.
-- **CPU and GPU execution.** On supported models, the CPU can compute selected experts while the GPU handles others. The installer detects the GPU architecture and selects CPU kernels for AVX2, AVX-512 or VNNI.
-- **Speculative decoding.** Compatible models can use a separate draft model. Mana Engine supports MTP, DSpark, EAGLE3 and DFlash on selected backends.
+Install [Mana Engine](https://pypi.org/project/mana-engine/) in a virtual environment with 64-bit Python 3.9 or newer.
+
+```sh
+python -m pip install mana-engine
+mana-engine --help
+```
+
+If you installed `mana-workspace`, you already have Mana Engine. Continue with backend setup.
 
 ## Run your first prompt
 
@@ -26,14 +30,18 @@ This example uses **Qwen4-35B-A3B GGUF**. Download the weights separately and pu
 | Python | 64-bit Python 3.9+ with pip and venv |
 | C++ toolchain | Windows: Visual Studio 2022 with Desktop development with C++ and Windows SDK. Linux: GCC/G++ compatible with CUDA. |
 
-Run these commands from the `mana-engine/` directory. Replace the example model path with your GGUF directory.
+Build and check the Qwen4 backend in the same virtual environment.
+
+```sh
+mana-engine setup --model qwen4
+mana-engine doctor --model qwen4
+```
+
+Replace the example path below with your GGUF directory.
 
 **Windows · PowerShell**
 
 ```powershell
-.\install.ps1 --model qwen4
-.\.venv-mana-engine\Scripts\Activate.ps1
-mana-engine doctor --model qwen4
 $model = "D:\models\Qwen4-35B-A3B-GGUF\UD-Q4_K_XL"
 mana-engine run qwen --model $model --prompt "Why is the sky blue?" --tokens 64
 ```
@@ -41,20 +49,42 @@ mana-engine run qwen --model $model --prompt "Why is the sky blue?" --tokens 64
 **Linux · Bash**
 
 ```bash
-bash install.sh --model qwen4
-source .venv-mana-engine/bin/activate
-mana-engine doctor --model qwen4
 model="$HOME/models/Qwen4-35B-A3B-GGUF/UD-Q4_K_XL"
 mana-engine run qwen --model "$model" --prompt "Why is the sky blue?" --tokens 64
 ```
 
-On WSL with a checkout under `/mnt/`, use `source ~/.local/share/mana-engine/.venv-mana-engine/bin/activate` instead. If PowerShell blocks scripts, run `python -I install.py --model qwen4` and use `.\.venv-mana-engine\Scripts\mana-engine.exe` in place of `mana-engine`.
-
 **Adjust memory use.** Start with automatic sizing. To set expert cache limits for Qwen, pass `--ram-cache-gib` and `--gpu-cache-gib` to `mana-engine run qwen`. Leave room for the context, other weights and temporary buffers.
+
+## Install from source
+
+If you cloned the repository, run these commands from `mana-engine/` as an alternative to the pip installation and backend setup above.
+
+**Windows · PowerShell**
+
+```powershell
+.\install.ps1 --model qwen4
+.\.venv-mana-engine\Scripts\Activate.ps1
+```
+
+**Linux · Bash**
+
+```bash
+bash install.sh --model qwen4
+source .venv-mana-engine/bin/activate
+```
+
+On WSL with a checkout under `/mnt/`, use `source ~/.local/share/mana-engine/.venv-mana-engine/bin/activate` instead. If PowerShell blocks scripts, run `python -I install.py --model qwen4` and use `.\.venv-mana-engine\Scripts\mana-engine.exe` in place of `mana-engine`.
 
 **Build options.** The installer creates a virtual environment and builds the selected backend. Omit `--model qwen4` to build all applicable backends, which may download several GB. Use `--dry-run` to preview, `--no-build` to defer native builds, or `--venv PATH` to choose an environment. [Build guide](docs/build.md)
 
 Downloads resume from partial files. A shard with a failed checksum gets one fresh download. Existing final weights are never overwritten on a failed verification.
+
+## How Mana Engine uses your hardware
+
+- **Three storage tiers.** Set separate RAM and VRAM budgets for expert weights or let Mana Engine size the caches. Mana Engine reads independent ranges concurrently. Requests for the same data share a single read while it is in flight.
+- **Long prompts.** On supported paths, Mana Engine groups layers so multiple chunks of a prompt can reuse the same weights. During prefill, it borrows space from the GPU decode cache for weights and intermediate activations, then returns it for generation.
+- **CPU and GPU execution.** On supported models, the CPU can compute selected experts while the GPU handles others. The installer detects the GPU architecture and selects CPU kernels for AVX2, AVX-512 or VNNI.
+- **Speculative decoding.** Compatible models can use a separate draft model. Mana Engine supports MTP, DSpark, EAGLE3 and DFlash on selected backends.
 
 ## Choose a model
 
@@ -71,7 +101,7 @@ Use the same options with `mana-engine setup` and `mana-engine doctor`. For exam
 
 ### When to prepare weights
 
-**GGUF loads directly.** For Qwen4-35B-A3B or Qwen3.8-Flash-Next BF16 / FP8 Safetensors, prepare the weights once using a GGUF reference from the same checkpoint for the layout and tokenizer. The installer includes the `prepare` extra.
+**GGUF loads directly.** For Qwen4-35B-A3B or Qwen3.8-Flash-Next BF16 / FP8 Safetensors, prepare the weights once using a GGUF reference from the same checkpoint for the layout and tokenizer. For a standalone pip installation, add the conversion dependencies with `python -m pip install "mana-engine[prepare]"`.
 
 ```sh
 mana-engine prepare auto --model /models/Qwen4-35B-A3B-FP8 --dry-run

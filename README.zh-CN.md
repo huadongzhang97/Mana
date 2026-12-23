@@ -8,31 +8,27 @@
 
 Mana 利用 SSD、系统内存和显存协同运行混合专家模型。你可以打开工作台聊天、调用工具或运行工作流，也可以在自己的应用中单独集成推理引擎。
 
-![Mana 模型库](mana-workspace/docs/brand/library.png)
-
-| 组件 | 源码安装 | Python 导入 | 命令 |
-| --- | --- | --- | --- |
-| [Mana Workspace 工作台](mana-workspace/README.zh-CN.md) | `python install.py` | `mana` | `mana platform` |
-| [Mana Engine 推理引擎](mana-engine/README.zh-CN.md) | `python install.py engine --no-build` | `mana_engine` | `mana-engine --help` |
-
 ## 快速开始
 
-在仓库根目录执行下列命令。请准备 64 位 Python 3.9 或更高版本、pip 和 venv。
-工作台自动安装仓库中配套的引擎。只安装引擎时，无需安装工作台。模型权重需另行准备。
+在 64 位 Python 3.9+ 的虚拟环境中运行以下命令，安装并启动 [Mana Workspace](https://pypi.org/project/mana-workspace/)：
 
-| 目标 | Windows PowerShell | Linux |
-| --- | --- | --- |
-| 安装并打开工作台 | `.\install.ps1` | `bash install.sh` |
-| 再次启动 | `.\.venv-mana\Scripts\mana.exe platform` | `.venv-mana/bin/mana platform` |
-| 只构建 Qwen4 引擎 | `.\install.ps1 engine --model qwen4` | `bash install.sh engine --model qwen4` |
-| 检查引擎 | `.\.venv-mana-engine\Scripts\mana-engine.exe doctor --model qwen4` | `.venv-mana-engine/bin/mana-engine doctor --model qwen4` |
+```sh
+python -m pip install mana-workspace
+mana platform
+```
 
-两种安装命令均可加 `--dry-run` 预览安装计划。只安装工作台而不启动时加 `--no-start`。
-如果在 WSL 的 `/mnt/` 下安装，请使用脚本打印的环境路径。每个子目录都提供独立的安装脚本、构建配置、测试和中英文文档。
+打开终端显示的本机地址即可使用。工作台会自动安装匹配的 Mana Engine，无需克隆仓库。你可以直接接入外部 API，或在模型库中下载权重并配置本地推理。
 
-## 社区模型
+**只需要推理引擎？** [Mana Engine](https://pypi.org/project/mana-engine/) 可以独立安装：
 
-在**模型库 → 导入社区模型**中添加本地目录，或输入公开 Hugging Face 仓库的 `owner/model`。Mana 根据 GGUF 元数据或带索引的 Safetensors 权重选择后端。微调版、已合并 LoRA 的完整权重只要架构、张量布局和编码兼容，就可以沿用原模型路径。每种量化请单独放一个目录。详见[导入与预处理](mana-workspace/README.zh-CN.md#社区模型)和[引擎识别](mana-engine/README.zh-CN.md#识别模型)。
+```sh
+python -m pip install mana-engine
+mana-engine --help
+```
+
+[工作台指南](mana-workspace/README.zh-CN.md) · [引擎指南](mana-engine/README.zh-CN.md)
+
+![Mana 模型库](mana-workspace/docs/brand/library-zh-CN.png)
 
 ## 首次使用
 
@@ -47,6 +43,24 @@ Mana 利用 SSD、系统内存和显存协同运行混合专家模型。你可�
 在**模型库 → 存储管理**中校验下载并清理托管副本。切换到其他 API 连接后，发送历史前会先确认。定时工作流独立保留绑定的 API 连接。
 
 本地推理需配备兼容的硬件、CUDA 和 C++ 构建工具。详见[硬件和构建](mana-engine/docs/build.md)、[模型支持](mana-engine/docs/models.md)与[工作台安装](mana-workspace/docs/build.md)。
+
+## 社区模型
+
+在**模型库 → 导入社区模型**中添加本地目录，或输入公开 Hugging Face 仓库的 `owner/model`。Mana 根据 GGUF 元数据或带索引的 Safetensors 权重选择后端。微调版、已合并 LoRA 的完整权重只要架构、张量布局和编码兼容，就可以沿用原模型路径。每种量化请单独放一个目录。详见[导入与预处理](mana-workspace/README.zh-CN.md#社区模型)和[引擎识别](mana-engine/README.zh-CN.md#识别模型)。
+
+## 从源码安装
+
+如果你已克隆仓库，可在仓库根目录使用以下脚本。脚本会创建虚拟环境，请准备 64 位 Python 3.9+、pip 和 venv。
+
+| 目标 | Windows PowerShell | Linux |
+| --- | --- | --- |
+| 安装并打开工作台 | `.\install.ps1` | `bash install.sh` |
+| 再次启动 | `.\.venv-mana\Scripts\mana.exe platform` | `.venv-mana/bin/mana platform` |
+| 只构建 Qwen4 引擎 | `.\install.ps1 engine --model qwen4` | `bash install.sh engine --model qwen4` |
+| 检查引擎 | `.\.venv-mana-engine\Scripts\mana-engine.exe doctor --model qwen4` | `.venv-mana-engine/bin/mana-engine doctor --model qwen4` |
+
+两种安装命令均可加 `--dry-run` 预览安装计划。只安装工作台而不启动时加 `--no-start`。
+如果在 WSL 的 `/mnt/` 下安装，请使用脚本打印的环境路径。每个子目录都提供独立的安装脚本、构建配置、测试和中英文文档。
 
 [贡献指南](CONTRIBUTING.md) · [Apache-2.0 许可证](LICENSE) · [署名说明](NOTICE)
 

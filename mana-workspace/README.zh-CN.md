@@ -6,20 +6,22 @@
 
 Mana 是面向 Windows 和 Linux 的个人 AI 工作台。你可以和模型对话，让 Agent 在指定目录里处理文件、检索知识库或执行工作流。[Mana Engine](docs/engine.md) 负责本地推理，按可用显存和内存从 SSD 加载模型权重。
 
-![Mana 模型库和下载选项](docs/brand/library-zh-CN.png)
-
 ## 快速开始
 
-在 `mana-workspace/` 目录中运行安装脚本。需要 64 位 Python 3.9+、pip 和 venv。脚本会创建独立虚拟环境，安装 Mana、Mana Engine 和 Agent 依赖，然后启动本地工作台。
+在 64 位 Python 3.9+ 的虚拟环境中从 [PyPI](https://pypi.org/project/mana-workspace/) 安装并启动工作台：
 
-| 平台 | 安装并启动 | 以后启动 |
-| --- | --- | --- |
-| Windows PowerShell | `.\install.ps1` | `.\.venv-mana\Scripts\mana.exe platform` |
-| Linux | `bash install.sh` | `.venv-mana/bin/mana platform` |
+```sh
+python -m pip install mana-workspace
+mana platform
+```
 
-安装脚本默认使用同一仓库中的 `../mana-engine` 源码。单独安装时可用 `--engine 路径` 指定可信的引擎源码目录或 wheel。仅安装可加 `--no-start`。在 WSL 的 `/mnt/` 下安装时，默认环境位于 `~/.local/share/mana/.venv-mana`。
+打开终端显示的本机地址。工作台已包含匹配的 Mana Engine，无需单独安装。使用云端或局域网模型时，可直接[连接外部 API](#外部模型)。
 
-打开终端显示的本机地址。本地推理需要 NVIDIA 驱动、CUDA Toolkit 和 C++ 工具链。在模型库按需安装后端，或在安装时加 `--model qwen4` 提前构建。Mana Engine 会检测 GPU 和 CPU，复用兼容的构建。语言模型权重需另行准备，详见[安装与构建](docs/build.md)。
+![Mana 模型库和下载选项](docs/brand/library-zh-CN.png)
+
+### 运行本地模型
+
+本地推理需要 NVIDIA 驱动、CUDA Toolkit 和 C++ 工具链。在模型库按需安装后端，或运行 `mana setup --model qwen4` 提前构建 Qwen4 后端，再用 `mana doctor --model qwen4` 检查。模型权重需另行准备，详见[安装与构建](docs/build.md)。
 
 1. 在「设置 → 模型设置 → 模型文件夹」添加本地模型目录。
 2. 在模型库加载已有权重或下载指定版本。[模型与内存设置](docs/models.md)列出了可用格式。
@@ -96,16 +98,18 @@ EAGLE3 和 DFlash 使用 Mana Engine 的 CUDA PyTorch 运行环境。如已有�
 或对应版本的 EAGLE3 / DFlash 的 `config.json` 和 `model.safetensors`
 放到模型库的 `.drafts/<模型名>/<辅助类型>/` 后刷新。
 
-## 用 Python 安装
+## 从源码安装
 
-Python 发行包名为 `mana-workspace`，命令行使用 `mana`，Python 中使用 `import mana`。0.1.0 版依赖 `mana-engine==0.1.0`。将两个 wheel 放在同一目录，激活新的虚拟环境后运行以下命令。
+在 `mana-workspace/` 目录中运行安装脚本。需要 64 位 Python 3.9+、pip 和 venv。脚本会创建独立虚拟环境，安装 Mana、Mana Engine 和 Agent 依赖，然后启动本地工作台。
 
-```sh
-python -m pip install ./mana_engine-0.1.0-py3-none-any.whl ./mana_workspace-0.1.0-py3-none-any.whl
-mana platform
-```
+| 平台 | 安装并启动 | 以后启动 |
+| --- | --- | --- |
+| Windows PowerShell | `.\install.ps1` | `.\.venv-mana\Scripts\mana.exe platform` |
+| Linux | `bash install.sh` | `.venv-mana/bin/mana platform` |
 
-从源码安装请看[安装与打包](docs/build.md)。例如，运行 `mana setup --model qwen4` 准备本地 Qwen4 执行器，用 `mana doctor --model qwen4` 检查。部分原始权重路径另需 Python 环境。
+安装脚本默认使用同一仓库中的 `../mana-engine` 源码。单独安装时可用 `--engine 路径` 指定可信的引擎源码目录或 wheel。仅安装可加 `--no-start`。在 WSL 的 `/mnt/` 下安装时，默认环境位于 `~/.local/share/mana/.venv-mana`。
+
+## 使用指南
 
 | 任务 | 入口 |
 |---|---|
